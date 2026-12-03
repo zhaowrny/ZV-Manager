@@ -615,6 +615,19 @@ class S {
     '选择模型': 'Choose model',
     '均为 DeepSeek 官方满血模型，非轻量/蒸馏版':
         'Both are official full-size DeepSeek models (not lite/distilled)',
+    // ---- v2.5.0: 本地音乐播放器 ----
+    '音乐': 'Music',
+    '重新扫描': 'Rescan',
+    '搜索歌曲 / 歌手 / 专辑': 'Search title / artist / album',
+    '需要读取本地音乐权限': 'Music library permission required',
+    '授权后可播放手机里的音乐文件': 'Grant access to play music on this device',
+    '授予权限': 'Grant permission',
+    '没有匹配的歌曲': 'No matching songs',
+    '未找到本地音乐': 'No local music found',
+    '未播放': 'Not playing',
+    '单曲循环': 'Repeat one',
+    '随机播放': 'Shuffle',
+    '列表循环': 'Repeat all',
     '满血 V3': 'Full V3',
     '满血 R1': 'Full R1',
     '通用对话，响应更快': 'General chat, faster responses',
@@ -649,6 +662,8 @@ class S {
     '已返回桌面': 'Back to home screen',
     '当前设备不支持或未找到桌面': 'Home screen not available on this device',
     '自定义': 'Custom',
+    '延迟': 'Latency',
+    '无法连接 · 点击重试': 'Unreachable · Tap to retry',
   };
 
   static String t(String zh) => en ? (_en[zh] ?? zh) : zh;

@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 
 import '../l10n/strings.dart';
 import '../../providers/wallpaper_provider.dart';
+import 'liquid_glass.dart';
 
 /// ZL2 风格的通用视觉组件集合。
 ///
@@ -61,7 +62,9 @@ class ZStyle {
           ? Colors.black.withOpacity(0.30)
           : scheme.surface.withOpacity(0.55);
     }
-    return hasWallpaper ? Colors.black.withOpacity(0.45) : scheme.surfaceContainerLow;
+    return hasWallpaper
+        ? Colors.black.withOpacity(0.45)
+        : scheme.surfaceContainerLow;
   }
 
   /// 主文字色。
@@ -114,12 +117,9 @@ class ZPanel extends StatelessWidget {
       );
     }
 
-    // 液态玻璃三层：投影 → 圆角裁切 + 背后模糊 → 半透明染色 + 斜向高光。
+    // 液态玻璃：投影 → 圆角裁切 + 背后模糊 → 光学玻璃壳（厚度/边缘聚光/光泽）。
     // 模糊必须夹在 ClipRRect 里，否则会把屏幕边缘之外的内容也一起拖进来。
     final tint = style.panelColor;
-    final sheen = style.hasWallpaper
-        ? Colors.white.withOpacity(0.10)
-        : Colors.white.withOpacity(0.42);
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: radius,
@@ -135,17 +135,14 @@ class ZPanel extends StatelessWidget {
         borderRadius: radius,
         child: BackdropFilter(
           filter: ImageFilter.blur(sigmaX: kZGlassBlur, sigmaY: kZGlassBlur),
-          child: Container(
-            decoration: BoxDecoration(
-              borderRadius: radius,
-              border: Border.all(color: style.borderColor, width: 1),
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [Color.alphaBlend(sheen, tint), tint],
-              ),
+          child: LiquidGlass(
+            borderRadius: radius,
+            tint: tint,
+            edgeColor: style.borderColor,
+            child: Padding(
+              padding: const EdgeInsets.all(1),
+              child: content,
             ),
-            child: content,
           ),
         ),
       ),
@@ -289,9 +286,9 @@ class ZSwitch extends StatelessWidget {
     final trackH = (size * 0.7).clamp(22.0, 32.0).toDouble();
     final trackW = trackH * 1.7;
     final thumb = trackH - 6.0;
-    final offTrack = (borderColor ??
-            Theme.of(context).colorScheme.outlineVariant)
-        .withOpacity(0.32);
+    final offTrack =
+        (borderColor ?? Theme.of(context).colorScheme.outlineVariant)
+            .withOpacity(0.32);
     final onTrack = enabled ? kZAccent : kZAccent.withOpacity(0.4);
 
     return GestureDetector(
@@ -353,8 +350,7 @@ class ZCheck extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dim = (borderColor ??
-            Theme.of(context).colorScheme.outlineVariant)
+    final dim = (borderColor ?? Theme.of(context).colorScheme.outlineVariant)
         .withOpacity(0.55);
     final accent = enabled ? kZAccent : kZAccent.withOpacity(0.4);
     return GestureDetector(
@@ -412,9 +408,8 @@ class ZSegmentedCircles<T> extends StatelessWidget {
                 shape: BoxShape.circle,
                 color: value == o.value ? kZAccent : Colors.transparent,
                 border: Border.all(
-                  color: value == o.value
-                      ? kZAccent
-                      : onSurface.withOpacity(0.35),
+                  color:
+                      value == o.value ? kZAccent : onSurface.withOpacity(0.35),
                   width: 2,
                 ),
               ),
@@ -557,7 +552,8 @@ class ZSheetRow extends StatelessWidget {
               trailing!,
             ] else if (showChevron) ...[
               const SizedBox(width: 4),
-              Icon(Icons.chevron_right, size: 20, color: scheme.onSurfaceVariant),
+              Icon(Icons.chevron_right,
+                  size: 20, color: scheme.onSurfaceVariant),
             ],
           ],
         ),
@@ -690,9 +686,7 @@ class ZAppBar extends StatelessWidget implements PreferredSizeWidget {
       scrolledUnderElevation: scrolledUnderElevation ?? 0,
       backgroundColor: backgroundColor ??
           (kZGlass
-              ? (hasWallpaper
-                  ? Colors.transparent
-                  : Theme.of(context).colorScheme.surface.withOpacity(0.55))
+              ? Colors.transparent // 液态玻璃：染色交给 LiquidGlass 光学层
               : (hasWallpaper ? Colors.transparent : null)),
       foregroundColor: foregroundColor ?? (hasWallpaper ? Colors.white : null),
       systemOverlayStyle: systemOverlayStyle ??
@@ -705,12 +699,25 @@ class ZAppBar extends StatelessWidget implements PreferredSizeWidget {
               : null),
     );
 
-    // 液态玻璃：顶栏也吃一层背景模糊，滚动时才有「内容从玻璃下穿过」的感觉
+    // 液态玻璃：顶栏吃一层背景模糊 + 光学玻璃壳（底边聚光/顶部入射光），
+    // 滚动时才有「内容从玻璃下穿过」的质感。顶栏是矩形，圆角传 0。
     if (!kZGlass) return appBar;
+    final glassTint = hasWallpaper
+        ? Colors.black.withOpacity(0.24)
+        : Theme.of(context).colorScheme.surface.withOpacity(0.5);
+    final glassEdge = hasWallpaper
+        ? Colors.white.withOpacity(0.34)
+        : Colors.white.withOpacity(0.6);
     return ClipRect(
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: kZGlassBlur, sigmaY: kZGlassBlur),
-        child: appBar,
+        child: LiquidGlass(
+          borderRadius: BorderRadius.zero,
+          tint: glassTint,
+          edgeColor: glassEdge,
+          animateSheen: false,
+          child: appBar,
+        ),
       ),
     );
   }

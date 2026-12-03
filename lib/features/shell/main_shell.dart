@@ -10,8 +10,10 @@ import '../dashboard/server_picker_bar.dart';
 import '../mod_manager/mod_list_page.dart';
 import '../player_management/player_list_page.dart';
 import '../settings/settings_page.dart';
+import '../../providers/music_provider.dart';
 import '../terminal/terminal_page.dart';
 import '../ai/ai_page.dart';
+import '../music/music_page.dart';
 import '../../core/l10n/strings.dart';
 import '../../core/widgets/z_widgets.dart';
 import 'pill_nav_bar.dart';
@@ -35,6 +37,7 @@ class _MainShellState extends State<MainShell> {
     Icons.group,
     Icons.extension,
     Icons.smart_toy,
+    Icons.music_note,
     Icons.settings,
   ];
 
@@ -44,6 +47,7 @@ class _MainShellState extends State<MainShell> {
     Icons.group_outlined,
     Icons.extension_outlined,
     Icons.smart_toy_outlined,
+    Icons.music_note_outlined,
     Icons.settings_outlined,
   ];
 
@@ -51,15 +55,21 @@ class _MainShellState extends State<MainShell> {
   Widget build(BuildContext context) {
     final en = context.watch<LanguageProvider>().isEnglish;
     final hasWallpaper = context.watch<WallpaperProvider>().hasWallpaper;
+    // 音乐在后台播放时，底部导航的音乐页签显示呼吸光点（活入口）。
+    // 用 select 只在 playing 布尔值翻转时重建，避免每 300ms 的进度推送
+    // 触发整个导航壳（含 IndexedStack）重建。
+    final musicPlaying =
+        context.select<MusicProvider, bool>((p) => p.status.playing);
     final labels = en
-        ? ['Servers', 'Console', 'Players', 'Mods', 'AI', 'Me']
-        : ['服务器', '控制台', '玩家', '模组', 'AI', '我的'];
+        ? ['Servers', 'Console', 'Players', 'Mods', 'AI', 'Music', 'Me']
+        : ['服务器', '控制台', '玩家', '模组', 'AI', '音乐', '我的'];
     final pages = [
       const DashboardPage(),
       const _ConsoleTab(),
       const _PlayerTab(),
       const ModListPage(),
       const AiPage(),
+      const MusicPage(),
       const SettingsPage(),
     ];
     return Scaffold(
@@ -71,6 +81,7 @@ class _MainShellState extends State<MainShell> {
         unselectedIcons: _unselectedIcons,
         onSelected: (i) => setState(() => _index = i),
         hasWallpaper: hasWallpaper,
+        playingIndex: musicPlaying ? 5 : null,
       ),
     );
   }

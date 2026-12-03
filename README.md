@@ -25,7 +25,7 @@ ZV Manager 是一款轻量、安全的 Minecraft 服务器远程管理工具。�
 | 支持 | 爱发电赞助 + 官方 QQ 群加群入口（关于页 / 设置页） | ✅ v2.0.3 新增 |
 | 状态监控 | 定时轮询服务器在线状态（30 秒 / 1 / 2 / 5 分钟可选） | ✅ v2.1 新增 |
 | 状态监控 | 离线 / 恢复 / 玩家上线系统通知（Android 13+ 运行时授权） | ✅ v2.1 新增 |
-| 外观 | 液态玻璃模式（面板 / 顶栏 / 底栏毛玻璃 + 高光描边，可开关） | ✅ v2.2 新增 |
+| 外观 | 液态玻璃（玻璃体厚度渐变 + 顶部入射光 + 边缘透镜聚光 + 内侧暗边 + 入场流动高光；面板 / 顶栏 / 底栏全覆盖，可开关） | ✅ v2.2 新增 / v2.4 重做 |
 | 壁纸 | 自定义壁纸 | ✅ |
 | 数据 | 加密存储 | ✅ |
 | 模组管理 | SFTP 浏览 mods/plugins 目录 | ✅ v2.0 新增 |
@@ -36,7 +36,7 @@ ZV Manager 是一款轻量、安全的 Minecraft 服务器远程管理工具。�
 | 下载中心 | 镜像线路（MCIM 国内镜像 / 官方 / 自定义）+ 一键测速自动选线，镜像连接失败自动回退官方源 | ✅ v2.0 新增 |
 | 下载中心 | 下载完成自动经 SFTP 上传到服务器对应目录 | ✅ v2.0 新增 |
 | 终端 | SSH Shell（xterm 终端、快捷键栏、多会话标签、断线自动重连） | ✅ v2.0 新增 |
-| UI | Dashboard 卡片式首页 + 底部导航（服务器/控制台/玩家/模组/终端/我的） | ✅ v2.0 新增 |
+| UI | Dashboard 卡片式首页 + 底部导航（服务器/控制台/玩家/模组/AI/音乐/我的）；卡片 ZL3 重做（状态色条 + 图标块 + 人数/TPS/延迟三段指标），音乐播放中导航显示呼吸光点 | ✅ v2.0 新增 / v2.5.1 重做 |
 | UI | 全站 ZL2 风格（分组圆角面板 / 两行式设置行 / 胶囊开关 / 透明沉浸顶栏） | ✅ v2.0 新增 |
 | UI | 控制台日志级别着色（INFO 绿 / WARN 黄 / ERROR 红） | ✅ v2.0 新增 |
 | 依赖仓库 | SQLite 依赖索引 + 增量同步 + 依赖树查询 + 缺失依赖一键补齐 + 重复检测 | ✅ v2.0 新增 |
@@ -46,12 +46,13 @@ ZV Manager 是一款轻量、安全的 Minecraft 服务器远程管理工具。�
 | 快速服务器 | 服务器表单一键模板快填（本机 / 面板服等） | ✅ v2.4 新增 |
 | 启动器拉起 | 一键跳转系统桌面（适配大众安卓启动器） | ✅ v2.4 新增 |
 | 性能 | 壁纸图层重绘隔离 + 滚动列表预渲染缓存 | ✅ v2.4 新增 |
+| 本地音乐 | 扫描本机音频、搜索、播放/暂停/上下曲、进度拖动、列表/单曲/随机循环（系统 MediaPlayer，零第三方依赖） | ✅ v2.5 新增 |
 
 ## 技术栈
 
 | 项目 | 说明 |
 |------|------|
-| **版本** | 2.4.0 |
+| **版本** | 2.5.1 |
 | **框架** | Flutter 3.x |
 | **语言** | Dart 3.x |
 | **目标平台** | Android 7.0+ / Web |
@@ -75,11 +76,13 @@ lib/
 │   ├── l10n/
 │   │   └── strings.dart                   # 轻量 i18n（S.t / S.f / T）
 │   ├── services/
+│   │   ├── ai_service.dart                # DeepSeek 满血模型客户端
 │   │   ├── dependency_index_service.dart  # 依赖索引（SQLite 增量同步 / 依赖树）
 │   │   ├── download_manager.dart          # 下载队列（并发 / 断点续传 / 退避重试）
 │   │   ├── jar_metadata.dart              # jar 元数据解析（fabric.mod.json / plugin.yml）
 │   │   ├── mirror_service.dart            # 镜像线路（MCIM / 官方 / 自定义）+ 测速
 │   │   ├── modrinth_api.dart              # Modrinth API 客户端（镜像故障回退官方）
+│   │   ├── music_service.dart             # 本地音乐通道封装（播放 / 扫描 / 状态流）
 │   │   ├── notification_service.dart      # 系统通知（通道 / 权限 / 长文本）
 │   │   ├── server_monitor_service.dart    # 状态监控（轮询 / 状态转移 / 抖动保护）
 │   │   ├── sftp_service.dart              # SFTP 文件传输
@@ -98,6 +101,7 @@ lib/
 │   └── widgets/
 │       ├── background_widget.dart         # 全局壁纸背景（交叉淡入防闪）
 │       ├── empty_state_page.dart          # 空态占位页
+│       ├── liquid_glass.dart              # 真正液态玻璃光学层（厚度/边缘聚光/光泽）
 │       ├── update_dialog.dart             # 版本更新弹窗（更新日志 / 下载进度）
 │       ├── user_agreement_dialog.dart     # 用户守则弹窗
 │       └── z_widgets.dart                 # ZL2 公共组件库（ZPanel / ZRow / ZSwitch / ZAppBar / ZSheetRow …）
@@ -105,6 +109,8 @@ lib/
 │   └── services/
 │       └── secure_storage_service.dart    # 加密存储
 ├── features/
+│   ├── ai/
+│   │   └── ai_page.dart                   # AI 助手（DeepSeek 对话）
 │   ├── console/
 │   │   └── console_page.dart              # RCON 控制台（日志着色 / 预设命令）
 │   ├── dashboard/
@@ -120,6 +126,8 @@ lib/
 │   ├── player_management/
 │   │   ├── player_list_page.dart          # 玩家列表（OP / 踢出 / 封禁 / 批量）
 │   │   └── player_service.dart            # 玩家数据服务
+│   ├── music/
+│   │   └── music_page.dart                # 本地音乐（列表 / 搜索 / 播放控制）
 │   ├── server_list/
 │   │   ├── server_card.dart               # 服务器卡片
 │   │   ├── server_form_dialog.dart        # 添加 / 编辑弹窗（含 SSH 配置）
@@ -132,13 +140,16 @@ lib/
 │   │   ├── settings_page.dart             # 设置主页
 │   │   └── wallpaper_settings.dart        # 壁纸设置
 │   ├── shell/
-│   │   └── main_shell.dart                # 底部导航壳（6 个 Tab）
+│   │   └── main_shell.dart                # 底部导航壳（7 个 Tab）
 │   └── terminal/
 │       └── terminal_page.dart             # SSH 终端（xterm / 多会话 / 快捷键）
 └── providers/
+    ├── ai_provider.dart                   # AI 助手（DeepSeek 会话 / Key）
     ├── download_provider.dart             # 下载任务状态
     ├── glass_provider.dart                # 液态玻璃外观开关
+    ├── glow_provider.dart                 # 光晕氛围开关
     ├── language_provider.dart             # 语言状态
+    ├── music_provider.dart                # 本地音乐状态
     ├── rcon_provider.dart                 # RCON 状态
     ├── server_provider.dart               # 服务器状态
     ├── theme_provider.dart                # 主题状态

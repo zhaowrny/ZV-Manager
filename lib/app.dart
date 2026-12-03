@@ -17,6 +17,7 @@ import 'providers/download_provider.dart';
 import 'providers/glass_provider.dart';
 import 'providers/glow_provider.dart';
 import 'providers/ai_provider.dart';
+import 'providers/music_provider.dart';
 import 'providers/server_provider.dart';
 import 'providers/rcon_provider.dart';
 import 'core/services/server_monitor_service.dart';
@@ -122,6 +123,8 @@ class ZVManagerAppState extends State<ZVManagerApp> {
         ChangeNotifierProvider(create: (_) => GlowProvider()..load()),
         // AI 助手：DeepSeek 会话 + API Key（加密存储），惰性加载
         ChangeNotifierProvider(create: (_) => AiProvider()..load()),
+        // 本地音乐：曲目列表 + 播放状态，进入音乐页时惰性初始化
+        ChangeNotifierProvider(create: (_) => MusicProvider()),
         // 复用 main() 中预加载的实例，不能在这里 create 一个新的
         ChangeNotifierProvider<WallpaperProvider>.value(
           value: widget.wallpaperProvider,

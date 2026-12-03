@@ -14,13 +14,13 @@ enum ServerCardState {
   offline,
 }
 
-/// 卡片式服务器列表项。
+/// 卡片式服务器列表项（ZL3 重做版）。
 ///
 /// 设计要点：
-/// - 固定高度，横向排版，信息分三层：标题 / 地址 / 指标；
-/// - 在线态用品牌色描边 + 柔和高光，离线态降饱和但仍保持可读；
-/// - 操作（编辑 / 删除）收进 `PopupMenuButton`，避免两个 IconButton
-///   在窄屏上挤压内容（原实现小屏下地址会被大面积截断）。
+/// - 顶部一道状态色装饰条 + 左侧图标块，扫一眼就能分辨在线/离线；
+/// - 信息分三层：名称 / 地址 / 三段指标（人数 · TPS · 延迟）；
+/// - 在线态用主题色描边 + 柔和辉光，离线态降饱和但仍保持可读；
+/// - 操作（编辑 / 删除）收进 `PopupMenuButton`，避免小屏挤压内容。
 class ServerCard extends StatelessWidget {
   final String name;
   final String host;
@@ -50,7 +50,6 @@ class ServerCard extends StatelessWidget {
     this.tps,
   });
 
-
   /// TPS 分档着色：≥16 流畅，≥10 偏低，否则卡顿。
   static Color tpsColor(double tps) {
     if (tps >= 16) return const Color(0xFF34D399);
@@ -58,10 +57,11 @@ class ServerCard extends StatelessWidget {
     return const Color(0xFFF87171);
   }
 
+  /// 状态色跟随主题；在线用品牌强调色，离线红，检测中灰。
   Color get _statusColor {
     switch (state) {
       case ServerCardState.online:
-        return const Color(0xFF34D399);
+        return kZAccent;
       case ServerCardState.offline:
         return const Color(0xFFF87171);
       case ServerCardState.loading:
@@ -85,10 +85,10 @@ class ServerCard extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final online = state == ServerCardState.online;
+    final statusColor = _statusColor;
 
-    // 在线态用品牌色描边强调，离线态退成中性描边，避免整屏红框太吵
     final borderColor = online
-        ? kZAccent.withOpacity(0.45)
+        ? kZAccent.withOpacity(0.48)
         : scheme.outlineVariant.withOpacity(0.7);
 
     return Semantics(
@@ -96,28 +96,56 @@ class ServerCard extends StatelessWidget {
       label: '$name，$_statusLabel',
       child: Material(
         color: Colors.transparent,
-        child: Ink(
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(kZRadius),
+            borderRadius: BorderRadius.circular(kZRadius + 2),
             color: scheme.surfaceContainerLow,
             border: Border.all(color: borderColor, width: online ? 1.4 : 1),
+            boxShadow: online
+                ? [
+                    BoxShadow(
+                      color: kZAccent.withOpacity(0.10),
+                      blurRadius: 18,
+                      offset: const Offset(0, 4),
+                    ),
+                  ]
+                : null,
           ),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(kZRadius),
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildHeader(context, scheme, online),
-                  const SizedBox(height: 10),
-                  _buildAddress(context, scheme),
-                  const SizedBox(height: 12),
-                  _buildMetrics(context, scheme),
-                ],
-              ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(kZRadius + 2),
+            child: Stack(
+              children: [
+                // 顶部状态色装饰条
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  child: Container(
+                    height: 3,
+                    color: statusColor.withOpacity(online ? 0.9 : 0.55),
+                  ),
+                ),
+                InkWell(
+                  borderRadius: BorderRadius.circular(kZRadius + 2),
+                  onTap: onTap,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 18, 8, 14),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _buildHeader(context, scheme, online, statusColor),
+                        const SizedBox(height: 9),
+                        _buildAddress(context, scheme),
+                        const SizedBox(height: 13),
+                        _buildMetrics(context, scheme, online),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ),
@@ -125,30 +153,54 @@ class ServerCard extends StatelessWidget {
     );
   }
 
-  Widget _buildHeader(BuildContext context, ColorScheme scheme, bool online) {
+  Widget _buildHeader(BuildContext context, ColorScheme scheme, bool online,
+      Color statusColor) {
     final theme = Theme.of(context);
     return Row(
       children: [
-        _StatusDot(color: _statusColor, pulsing: online),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Text(
-            name,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.titleMedium?.copyWith(
-              fontSize: 15.5,
-              fontWeight: FontWeight.w700,
-              letterSpacing: -0.2,
-            ),
+        // 服务器图标块
+        Container(
+          width: 42,
+          height: 42,
+          decoration: BoxDecoration(
+            color: statusColor.withOpacity(0.13),
+            borderRadius: BorderRadius.circular(13),
+            border: Border.all(color: statusColor.withOpacity(0.20)),
           ),
+          child: Icon(Icons.dns_rounded, size: 21, color: statusColor),
         ),
-        // 状态胶囊（与 ZL2 的标签样式统一）
-        ZBadge(
-          label: online && latencyMs != null
-              ? '$_statusLabel · ${latencyMs}ms'
-              : _statusLabel,
-          color: _statusColor,
+        const SizedBox(width: 11),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontSize: 15.5,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.2,
+                ),
+              ),
+              const SizedBox(height: 5),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _StatusDot(color: statusColor, pulsing: online),
+                  const SizedBox(width: 6),
+                  ZBadge(
+                    label: online && latencyMs != null
+                        ? '$_statusLabel · ${latencyMs}ms'
+                        : _statusLabel,
+                    color: statusColor,
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
         _buildMenu(context, scheme),
       ],
@@ -215,92 +267,105 @@ class ServerCard extends StatelessWidget {
     );
   }
 
-  Widget _buildMetrics(BuildContext context, ColorScheme scheme) {
+  Widget _buildMetrics(BuildContext context, ColorScheme scheme, bool online) {
     final theme = Theme.of(context);
-    final online = state == ServerCardState.online;
 
     if (state == ServerCardState.loading) {
-      return _pillRow(context, [
-        _Pill(
-          icon: Icons.autorenew_rounded,
-          label: S.t('正在获取状态'),
-          color: const Color(0xFF94A3B8),
-        ),
-      ]);
-    }
-
-    if (!online) {
-      return Row(
-        children: [
-          Flexible(
-            child: _Pill(
-              icon: Icons.cloud_off_outlined,
-              label: S.t('无法连接'),
-              color: const Color(0xFFF87171),
-            ),
-          ),
-          const Spacer(),
-          Text(
-            S.t('点击重试'),
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: scheme.onSurfaceVariant,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          Icon(Icons.refresh_rounded, size: 15, color: scheme.onSurfaceVariant),
-        ],
+      return _hintRow(
+        icon: Icons.autorenew_rounded,
+        text: S.t('正在获取状态'),
+        color: const Color(0xFF94A3B8),
       );
     }
 
-    final pills = <Widget>[
-      _Pill(
-        icon: Icons.people_alt_outlined,
-        label: maxPlayers != null
-            ? '${playerCount ?? 0}/$maxPlayers'
-            : S.f('{0} 人', [playerCount ?? 0]),
-        color: scheme.primary,
-        emphasized: true,
-      ),
-    ];
-
-    final tpsValue = tps;
-    if (tpsValue != null) {
-      pills.add(_Pill(
-        icon: Icons.speed_rounded,
-        label: 'TPS ${tpsValue.toStringAsFixed(1)}',
-        color: tpsColor(tpsValue),
-      ));
+    if (!online) {
+      return _hintRow(
+        icon: Icons.cloud_off_outlined,
+        text: S.t('无法连接 · 点击重试'),
+        color: const Color(0xFFF87171),
+      );
     }
 
-    return _pillRow(
-      context,
-      pills,
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            S.t('进入控制台'),
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: scheme.primary,
-              fontWeight: FontWeight.w600,
+    // 三段指标：在线人数 / TPS / 延迟
+    final tpsValue = tps;
+    return Column(
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: _MetricTile(
+                icon: Icons.people_alt_outlined,
+                label: S.t('在线人数'),
+                value: maxPlayers != null
+                    ? '${playerCount ?? 0}/$maxPlayers'
+                    : '${playerCount ?? 0}',
+                color: scheme.primary,
+              ),
             ),
-          ),
-          Icon(Icons.chevron_right, size: 16, color: scheme.primary),
-        ],
-      ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _MetricTile(
+                icon: Icons.speed_rounded,
+                label: 'TPS',
+                value: tpsValue?.toStringAsFixed(1) ?? '—',
+                color: tpsValue != null ? tpsColor(tpsValue) : scheme.primary,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _MetricTile(
+                icon: Icons.network_ping_rounded,
+                label: S.t('延迟'),
+                value: latencyMs != null ? '${latencyMs}ms' : '—',
+                color: const Color(0xFF42A5F5),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 11),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: [
+            Text(
+              S.t('进入控制台'),
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: scheme.primary,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(width: 2),
+            Icon(Icons.arrow_forward_rounded, size: 15, color: scheme.primary),
+          ],
+        ),
+      ],
     );
   }
 
-  Widget _pillRow(BuildContext context, List<Widget> pills, {Widget? trailing}) {
-    return Row(
-      children: [
-        for (var i = 0; i < pills.length; i++) ...[
-          if (i > 0) const SizedBox(width: 8),
-          Flexible(child: pills[i]),
+  Widget _hintRow({
+    required IconData icon,
+    required String text,
+    required Color color,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.08),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, size: 16, color: color),
+          const SizedBox(width: 9),
+          Text(
+            text,
+            style: TextStyle(
+              color: color,
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
         ],
-        const Spacer(),
-        if (trailing != null) trailing,
-      ],
+      ),
     );
   }
 }
@@ -352,16 +417,16 @@ class _StatusDotState extends State<_StatusDot>
       builder: (context, _) {
         final glow = widget.pulsing ? 0.18 + 0.16 * _ctrl.value : 0.0;
         return Container(
-          width: 10,
-          height: 10,
+          width: 8,
+          height: 8,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: widget.color,
             boxShadow: [
               BoxShadow(
                 color: widget.color.withOpacity(glow),
-                blurRadius: 10,
-                spreadRadius: 3,
+                blurRadius: 8,
+                spreadRadius: 2,
               ),
             ],
           ),
@@ -371,53 +436,68 @@ class _StatusDotState extends State<_StatusDot>
   }
 }
 
-/// 指标胶囊。
-class _Pill extends StatelessWidget {
+/// 三段式指标小块：上排图标 + 标签，下排数值。
+class _MetricTile extends StatelessWidget {
   final IconData icon;
   final String label;
+  final String value;
   final Color color;
-  final bool emphasized;
 
-  const _Pill({
+  const _MetricTile({
     required this.icon,
     required this.label,
+    required this.value,
     required this.color,
-    this.emphasized = false,
   });
 
   @override
   Widget build(BuildContext context) {
-    final bg = emphasized
-        ? color.withOpacity(0.14)
-        : color.withOpacity(0.08);
-
-    final content = Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 8),
       decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(8),
+        color: color.withOpacity(0.07),
+        borderRadius: BorderRadius.circular(10),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 13, color: color),
-          const SizedBox(width: 5),
-          Flexible(
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: color,
+          Row(
+            children: [
+              Icon(icon, size: 12, color: color),
+              const SizedBox(width: 4),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    color: color.withOpacity(0.85),
                     fontWeight: FontWeight.w600,
-                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 5),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              value,
+              maxLines: 1,
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                letterSpacing: -0.3,
+                color: color,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
             ),
           ),
         ],
       ),
     );
-
-    return content;
   }
 }

@@ -2,6 +2,7 @@ import 'dart:ui' show ImageFilter, lerpDouble;
 
 import 'package:flutter/material.dart';
 
+import '../../core/widgets/liquid_glass.dart';
 import '../../core/widgets/z_widgets.dart';
 
 /// 悬浮胶囊底部导航。
@@ -16,6 +17,9 @@ class PillNavBar extends StatelessWidget {
   final ValueChanged<int> onSelected;
   final bool hasWallpaper;
 
+  /// 正在播放的页签下标；对应项图标右上会显示呼吸光点（如音乐播放中）。
+  final int? playingIndex;
+
   const PillNavBar({
     super.key,
     required this.selectedIndex,
@@ -24,6 +28,7 @@ class PillNavBar extends StatelessWidget {
     required this.unselectedIcons,
     required this.onSelected,
     required this.hasWallpaper,
+    this.playingIndex,
   });
 
   // 基准尺寸；窄屏/分屏时统一乘以缩放系数，避免页签溢出。
@@ -95,6 +100,7 @@ class PillNavBar extends StatelessWidget {
                             activeBg: activeBg,
                             activeFg: activeFg,
                             idleFg: idleFg,
+                            playing: playingIndex == i,
                             onTap: () => onSelected(i),
                           ),
                       ],
@@ -122,7 +128,15 @@ class PillNavBar extends StatelessWidget {
                               sigmaX: kZGlassBlur,
                               sigmaY: kZGlassBlur,
                             ),
-                            child: ColoredBox(color: pillColor, child: items),
+                            child: LiquidGlass(
+                              borderRadius: radius,
+                              tint: pillColor,
+                              edgeColor: hasWallpaper
+                                  ? Colors.white.withOpacity(0.42)
+                                  : Colors.white.withOpacity(0.7),
+                              animateSheen: false,
+                              child: items,
+                            ),
                           )
                         : ColoredBox(color: pillColor, child: items),
                   ),
@@ -175,6 +189,7 @@ class _NavPillItem extends StatelessWidget {
   final Color activeBg;
   final Color activeFg;
   final Color idleFg;
+  final bool playing;
   final VoidCallback onTap;
 
   const _NavPillItem({
@@ -186,6 +201,7 @@ class _NavPillItem extends StatelessWidget {
     required this.activeFg,
     required this.idleFg,
     required this.onTap,
+    this.playing = false,
   });
 
   @override
@@ -227,10 +243,21 @@ class _NavPillItem extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(
-                        icon,
-                        size: PillNavBar._iconSize * scale,
-                        color: fg,
+                      Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          Icon(
+                            icon,
+                            size: PillNavBar._iconSize * scale,
+                            color: fg,
+                          ),
+                          if (playing)
+                            Positioned(
+                              right: -3,
+                              top: -2,
+                              child: _PlayingDot(color: fg),
+                            ),
+                        ],
                       ),
                       ClipRect(
                         child: Align(
@@ -266,6 +293,54 @@ class _NavPillItem extends StatelessWidget {
           );
         },
       ),
+    );
+  }
+}
+
+/// 播放中呼吸光点：叠在导航图标右上角，提示后台正在播放。
+class _PlayingDot extends StatefulWidget {
+  final Color color;
+  const _PlayingDot({required this.color});
+
+  @override
+  State<_PlayingDot> createState() => _PlayingDotState();
+}
+
+class _PlayingDotState extends State<_PlayingDot>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1100),
+  )..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _ctrl,
+      builder: (context, _) {
+        final glow = 0.25 + 0.4 * _ctrl.value;
+        return Container(
+          width: 7,
+          height: 7,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: widget.color,
+            boxShadow: [
+              BoxShadow(
+                color: widget.color.withOpacity(glow),
+                blurRadius: 5,
+                spreadRadius: 1.5,
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }
