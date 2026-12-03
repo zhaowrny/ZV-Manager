@@ -191,6 +191,8 @@ class _DashboardPageState extends State<DashboardPage> {
               onRefresh: _refreshAll,
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
+                // 性能：预渲染一屏内容，减少快速滚动时的空白帧
+                cacheExtent: 600,
                 padding: const EdgeInsets.fromLTRB(16, 6, 16, 96),
                 children: [
                   // ---------- 当前服务器 ----------

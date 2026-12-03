@@ -10,12 +10,19 @@ import '../core/theme/app_theme.dart';
 class ThemeProvider extends ChangeNotifier {
   static const _keyMode = 'app_theme_mode';
   static const _keyColor = 'app_theme_color';
+  static const _keyCustomSeed = 'app_theme_custom_seed';
 
   AppThemeMode _themeMode = AppThemeMode.system;
   AppThemeColor _themeColor = AppThemeColor.zl2Green;
+  int _customSeed = AppThemeColor.zl2Green.seed.value;
 
   AppThemeMode get themeMode => _themeMode;
   AppThemeColor get themeColor => _themeColor;
+
+  /// 当前实际使用的种子色：自定义模式返回用户选的色值，否则用枚举固定色。
+  Color get effectiveSeed => _themeColor == AppThemeColor.custom
+      ? Color(_customSeed)
+      : _themeColor.seed;
 
   /// 转成 MaterialApp 需要的 ThemeMode
   ThemeMode get flutterThemeMode => AppTheme.toFlutterThemeMode(_themeMode);
@@ -38,6 +45,8 @@ class ThemeProvider extends ChangeNotifier {
       (c) => c.name == prefs.getString(_keyColor),
       orElse: () => AppThemeColor.zl2Green,
     );
+    _customSeed =
+        prefs.getInt(_keyCustomSeed) ?? AppThemeColor.zl2Green.seed.value;
     notifyListeners();
   }
 
@@ -57,6 +66,16 @@ class ThemeProvider extends ChangeNotifier {
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_keyColor, color.name);
+  }
+
+  /// 设置自定义种子色，并自动切到「自定义」配色。
+  Future<void> setCustomSeed(Color seed) async {
+    _customSeed = seed.value;
+    _themeColor = AppThemeColor.custom;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(_keyCustomSeed, seed.value);
+    await prefs.setString(_keyColor, AppThemeColor.custom.name);
   }
 
   /// 开关 1：跟随系统。关闭时沿用当前显示的明暗，避免开关跳变。

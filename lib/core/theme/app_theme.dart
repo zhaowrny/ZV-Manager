@@ -3,12 +3,16 @@ import 'package:flutter/material.dart';
 enum AppThemeMode { light, dark, system }
 
 /// 可选主题配色：切换种子色即改变全站强调色与 surface 色调。
+///
+/// [custom] 表示用户自定义种子色，实际色值由 ThemeProvider 单独持久化，
+/// 其余枚举项的 [seed] 即固定色值。
 enum AppThemeColor {
   zl2Green('绿', Color(0xFF4CAF50)),
   oceanBlue('海蓝', Color(0xFF2196F3)),
   violet('星紫', Color(0xFF9C27B0)),
   sunsetOrange('暖橙', Color(0xFFFF9800)),
-  sakuraPink('樱粉', Color(0xFFE91E63));
+  sakuraPink('樱粉', Color(0xFFE91E63)),
+  custom('自定义', Color(0xFF4CAF50));
 
   const AppThemeColor(this.label, this.seed);
   final String label;
@@ -32,10 +36,16 @@ class AppTheme {
 
   /// 按指定配色生成亮/暗主题；切换配色后整棵 widget 树重建即可生效。
   static ThemeData lightThemeFor(AppThemeColor color) =>
-      _base(Brightness.light, color.seed);
+      lightThemeForSeed(color.seed);
 
   static ThemeData darkThemeFor(AppThemeColor color) =>
-      _base(Brightness.dark, color.seed);
+      darkThemeForSeed(color.seed);
+
+  /// 按任意种子色生成亮/暗主题，用于「自定义配色」。
+  static ThemeData lightThemeForSeed(Color seed) =>
+      _base(Brightness.light, seed);
+
+  static ThemeData darkThemeForSeed(Color seed) => _base(Brightness.dark, seed);
 
   /// 把中性灰按种子色轻微染色，让 surface 层次跟随当前配色。
   static Color _tint(Color neutral, Color seed, bool isDark) =>

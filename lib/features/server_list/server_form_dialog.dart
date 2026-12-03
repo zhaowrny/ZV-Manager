@@ -72,6 +72,68 @@ class _ServerFormDialogState extends State<ServerFormDialog> {
     return null;
   }
 
+  /// 快速服务器模板：一键填入常见部署场景的地址与端口，
+  /// 用户只需再补密码即可，省去逐项输入的麻烦。
+  void _applyQuickTemplate(int kind) {
+    setState(() {
+      switch (kind) {
+        case 0: // 本机 / 局域网
+          _hostCtrl.text = '127.0.0.1';
+          _portCtrl.text = '25575';
+          _sshPortCtrl.text = '22';
+          break;
+        case 1: // 面板服常见 RCON
+          _portCtrl.text = '25575';
+          _sshPortCtrl.text = '22';
+          break;
+      }
+    });
+  }
+
+  Future<void> _pickQuickTemplate() async {
+    final kind = await showDialog<int>(
+      context: context,
+      builder: (ctx) {
+        final st = ZStyle.of(ctx, hasWallpaper: false);
+        return Dialog(
+          child: Padding(
+            padding: const EdgeInsets.all(8),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+                  child:
+                      T('快速服务器模板', style: Theme.of(ctx).textTheme.titleMedium),
+                ),
+                ZPanel(
+                  style: st,
+                  children: [
+                    ZSheetRow(
+                      icon: Icons.computer_outlined,
+                      title: S.t('本机 / 局域网'),
+                      subtitle: S.t('填充 127.0.0.1:25575'),
+                      onTap: () => Navigator.pop(ctx, 0),
+                    ),
+                    ZDivider(style: st),
+                    ZSheetRow(
+                      icon: Icons.cloud_outlined,
+                      title: S.t('远程面板服'),
+                      subtitle: S.t('填充常用 RCON 端口 25575'),
+                      onTap: () => Navigator.pop(ctx, 1),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+    if (kind != null) _applyQuickTemplate(kind);
+  }
+
   /// 组装并返回配置。编辑时沿用原 id，保证已有连接/缓存能对应上。
   void _submit() {
     if (!_formKey.currentState!.validate()) return;
@@ -106,6 +168,18 @@ class _ServerFormDialogState extends State<ServerFormDialog> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              if (!isEditing)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: _pickQuickTemplate,
+                      icon: const Icon(Icons.flash_on_outlined, size: 18),
+                      label: T('快速服务器（从模板填充）'),
+                    ),
+                  ),
+                ),
               TextFormField(
                 controller: _nameCtrl,
                 decoration: InputDecoration(

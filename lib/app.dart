@@ -15,6 +15,8 @@ import 'providers/theme_provider.dart';
 import 'providers/language_provider.dart';
 import 'providers/download_provider.dart';
 import 'providers/glass_provider.dart';
+import 'providers/glow_provider.dart';
+import 'providers/ai_provider.dart';
 import 'providers/server_provider.dart';
 import 'providers/rcon_provider.dart';
 import 'core/services/server_monitor_service.dart';
@@ -116,6 +118,10 @@ class ZVManagerAppState extends State<ZVManagerApp> {
         ChangeNotifierProvider(create: (_) => SelectedServerHolder()),
         // 液态玻璃：外观开关，持久化在本地
         ChangeNotifierProvider(create: (_) => GlassProvider()..load()),
+        // 光晕：底层氛围光，持久化在本地
+        ChangeNotifierProvider(create: (_) => GlowProvider()..load()),
+        // AI 助手：DeepSeek 会话 + API Key（加密存储），惰性加载
+        ChangeNotifierProvider(create: (_) => AiProvider()..load()),
         // 复用 main() 中预加载的实例，不能在这里 create 一个新的
         ChangeNotifierProvider<WallpaperProvider>.value(
           value: widget.wallpaperProvider,
@@ -130,11 +136,12 @@ class ZVManagerAppState extends State<ZVManagerApp> {
           _,
         ) {
           // 全站强调色跟随当前主题配色（z_widgets 内组件共用同一个变量）
-          kZAccent = themeProvider.themeColor.seed;
+          final seed = themeProvider.effectiveSeed;
+          kZAccent = seed;
           // 液态玻璃开关同步给底层组件（ZPanel / ZAppBar 读这个全局）
           kZGlass = glassProvider.enabled;
-          final lightTheme = AppTheme.lightThemeFor(themeProvider.themeColor);
-          final darkTheme = AppTheme.darkThemeFor(themeProvider.themeColor);
+          final lightTheme = AppTheme.lightThemeForSeed(seed);
+          final darkTheme = AppTheme.darkThemeForSeed(seed);
           return MaterialApp(
             title: 'ZV Manager',
             debugShowCheckedModeBanner: false,
@@ -165,6 +172,7 @@ class ZVManagerAppState extends State<ZVManagerApp> {
               child ??= const SizedBox.shrink();
               final hasWallpaper =
                   context.watch<WallpaperProvider>().hasWallpaper;
+              final glowOn = context.watch<GlowProvider>().enabled;
               return BackgroundWidget(
                 key: backgroundWidgetKey,
                 child: Stack(
@@ -173,6 +181,11 @@ class ZVManagerAppState extends State<ZVManagerApp> {
                     // 没有它，BackdropFilter 磨的是一整块纯色，观感等于没开
                     if (kZGlass && !hasWallpaper)
                       const Positioned.fill(child: GlassBackdrop()),
+                    // 光晕：跟随主题色的柔和氛围光，置于页面内容之下
+                    if (glowOn)
+                      Positioned.fill(
+                        child: GlowOverlay(seed: kZAccent),
+                      ),
                     child,
                     // 新增：用户守则弹窗
                     if (widget.booted && _isReady && _showAgreement)
@@ -251,6 +264,50 @@ class GlassBackdrop extends StatelessWidget {
   }
 
   Widget _blob(Color color, double size) => Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: RadialGradient(colors: [color, color.withOpacity(0)]),
+        ),
+      );
+}
+
+/// 光晕层：跟随当前强调色的两团大半径柔光，叠加在页面底部。
+///
+/// 用 IgnorePointer 让触摸穿透，不影响页面交互；颜色很淡，只做氛围点缀。
+class GlowOverlay extends StatelessWidget {
+  final Color seed;
+
+  const GlowOverlay({super.key, required this.seed});
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return IgnorePointer(
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Positioned(
+            top: -180,
+            right: -140,
+            child: _orb(seed.withOpacity(dark ? 0.22 : 0.16), 420),
+          ),
+          Positioned(
+            bottom: -200,
+            left: -160,
+            child: _orb(
+              Color.lerp(seed, Colors.cyan, 0.35)!
+                  .withOpacity(dark ? 0.18 : 0.13),
+              460,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _orb(Color color, double size) => Container(
         width: size,
         height: size,
         decoration: BoxDecoration(

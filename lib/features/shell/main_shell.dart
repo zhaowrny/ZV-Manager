@@ -11,6 +11,7 @@ import '../mod_manager/mod_list_page.dart';
 import '../player_management/player_list_page.dart';
 import '../settings/settings_page.dart';
 import '../terminal/terminal_page.dart';
+import '../ai/ai_page.dart';
 import '../../core/l10n/strings.dart';
 import '../../core/widgets/z_widgets.dart';
 import 'pill_nav_bar.dart';
@@ -33,6 +34,7 @@ class _MainShellState extends State<MainShell> {
     Icons.terminal,
     Icons.group,
     Icons.extension,
+    Icons.smart_toy,
     Icons.settings,
   ];
 
@@ -41,6 +43,7 @@ class _MainShellState extends State<MainShell> {
     Icons.terminal_outlined,
     Icons.group_outlined,
     Icons.extension_outlined,
+    Icons.smart_toy_outlined,
     Icons.settings_outlined,
   ];
 
@@ -49,13 +52,14 @@ class _MainShellState extends State<MainShell> {
     final en = context.watch<LanguageProvider>().isEnglish;
     final hasWallpaper = context.watch<WallpaperProvider>().hasWallpaper;
     final labels = en
-        ? ['Servers', 'Console', 'Players', 'Mods', 'Me']
-        : ['服务器', '控制台', '玩家', '模组', '我的'];
+        ? ['Servers', 'Console', 'Players', 'Mods', 'AI', 'Me']
+        : ['服务器', '控制台', '玩家', '模组', 'AI', '我的'];
     final pages = [
       const DashboardPage(),
       const _ConsoleTab(),
       const _PlayerTab(),
       const ModListPage(),
+      const AiPage(),
       const SettingsPage(),
     ];
     return Scaffold(

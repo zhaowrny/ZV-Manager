@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/background_service.dart';
 import '../../core/utils/app_links.dart';
+import '../../core/utils/update_service.dart';
 import '../../core/services/notification_service.dart';
 import '../../core/services/server_monitor_service.dart';
 import '../../core/widgets/background_widget.dart';
@@ -14,6 +15,9 @@ import '../../core/widgets/z_widgets.dart';
 import '../../providers/theme_provider.dart';
 import '../../providers/wallpaper_provider.dart';
 import '../../providers/glass_provider.dart';
+import '../../providers/glow_provider.dart';
+import '../../providers/ai_provider.dart';
+import '../ai/ai_page.dart';
 import 'help_page.dart';
 import 'server_log_page.dart';
 import 'about_page.dart';
@@ -140,7 +144,8 @@ class _SettingsPageState extends State<SettingsPage> {
               children: [
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-                  child: T('语言 / Language', style: Theme.of(ctx).textTheme.titleMedium),
+                  child: T('语言 / Language',
+                      style: Theme.of(ctx).textTheme.titleMedium),
                 ),
                 ZPanel(
                   style: st,
@@ -194,16 +199,34 @@ class _SettingsPageState extends State<SettingsPage> {
                     for (final c in AppThemeColor.values) ...[
                       if (c != AppThemeColor.values.first) ZDivider(style: st),
                       ZSheetRow(
-                        icon: Icons.palette_outlined,
-                        iconColor: c.seed,
+                        icon: c == AppThemeColor.custom
+                            ? Icons.colorize
+                            : Icons.palette_outlined,
+                        iconColor: c == AppThemeColor.custom
+                            ? provider.effectiveSeed
+                            : c.seed,
                         title: S.t(c.label),
                         trailing: ZCheck(
                           value: provider.themeColor == c,
                           size: 22,
                           borderColor: st.subColor,
-                          onChanged: (_) => Navigator.pop(ctx, c),
+                          onChanged: (_) {
+                            if (c == AppThemeColor.custom) {
+                              Navigator.pop(ctx);
+                              _pickCustomColor();
+                            } else {
+                              Navigator.pop(ctx, c);
+                            }
+                          },
                         ),
-                        onTap: () => Navigator.pop(ctx, c),
+                        onTap: () {
+                          if (c == AppThemeColor.custom) {
+                            Navigator.pop(ctx);
+                            _pickCustomColor();
+                          } else {
+                            Navigator.pop(ctx, c);
+                          }
+                        },
                       ),
                     ],
                   ],
@@ -215,6 +238,86 @@ class _SettingsPageState extends State<SettingsPage> {
       },
     );
     if (color != null) await provider.setThemeColor(color);
+  }
+
+  /// 自定义主题色：用一组预设的高质量种子色，点击即应用并持久化。
+  /// 用预设色而非自由色环，是为了保证生成的 M3 配色始终协调、不会刺眼。
+  Future<void> _pickCustomColor() async {
+    final provider = context.read<ThemeProvider>();
+    const swatches = <Color>[
+      Color(0xFF4CAF50),
+      Color(0xFF2196F3),
+      Color(0xFF9C27B0),
+      Color(0xFFFF9800),
+      Color(0xFFE91E63),
+      Color(0xFF00BCD4),
+      Color(0xFF3F51B5),
+      Color(0xFF8BC34A),
+      Color(0xFFFF5722),
+      Color(0xFF607D8B),
+      Color(0xFF795548),
+      Color(0xFF673AB7),
+    ];
+    final picked = await showDialog<Color>(
+      context: context,
+      builder: (ctx) {
+        final st = ZStyle.of(ctx, hasWallpaper: false);
+        return Dialog(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                T('自定义配色', style: Theme.of(ctx).textTheme.titleMedium),
+                const SizedBox(height: 16),
+                Wrap(
+                  spacing: 14,
+                  runSpacing: 14,
+                  children: [
+                    for (final c in swatches)
+                      GestureDetector(
+                        onTap: () => Navigator.pop(ctx, c),
+                        child: Container(
+                          width: 48,
+                          height: 48,
+                          decoration: BoxDecoration(
+                            color: c,
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: c == provider.effectiveSeed
+                                  ? Theme.of(ctx).colorScheme.onSurface
+                                  : Colors.transparent,
+                              width: 3,
+                            ),
+                          ),
+                          child: c == provider.effectiveSeed
+                              ? const Icon(Icons.check,
+                                  color: Colors.white, size: 22)
+                              : null,
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                ZPanel(style: st, children: [
+                  Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Text(
+                      S.t('选择一种颜色，全站强调色与界面色调将自动生成'),
+                      style: TextStyle(
+                          fontSize: 12,
+                          color: Theme.of(ctx).colorScheme.onSurfaceVariant),
+                    ),
+                  ),
+                ]),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+    if (picked != null) await provider.setCustomSeed(picked);
   }
 
   Future<void> _pickVideo() async {
@@ -233,7 +336,9 @@ class _SettingsPageState extends State<SettingsPage> {
   /// （例如 release 包把插件方法混淆掉、SharedPreferences 整体不可用时）。
   Future<bool> _applyWallpaper(String path, String type) async {
     try {
-      await context.read<WallpaperProvider>().setCustomWallpaper(path, type: type);
+      await context
+          .read<WallpaperProvider>()
+          .setCustomWallpaper(path, type: type);
       return true;
     } catch (e) {
       debugPrint('保存壁纸设置失败: $e');
@@ -250,7 +355,8 @@ class _SettingsPageState extends State<SettingsPage> {
     try {
       final dir = await getApplicationDocumentsDirectory();
       final ext = sourcePath.split('.').last;
-      final fileName = 'background_${type}_${DateTime.now().millisecondsSinceEpoch}.$ext';
+      final fileName =
+          'background_${type}_${DateTime.now().millisecondsSinceEpoch}.$ext';
       final destPath = '${dir.path}/$fileName';
 
       final file = File(sourcePath);
@@ -272,7 +378,8 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   /// 删除应用目录下除 [keep] 之外的旧壁纸文件。
-  Future<void> _cleanupOldBackgrounds(String dirPath, {required String keep}) async {
+  Future<void> _cleanupOldBackgrounds(String dirPath,
+      {required String keep}) async {
     try {
       final dir = Directory(dirPath);
       if (!dir.existsSync()) return;
@@ -347,8 +454,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   children: [
                     for (final seconds
                         in ServerMonitorService.intervalOptions) ...[
-                      if (seconds !=
-                          ServerMonitorService.intervalOptions.first)
+                      if (seconds != ServerMonitorService.intervalOptions.first)
                         ZDivider(style: st),
                       ZSheetRow(
                         icon: Icons.schedule,
@@ -398,6 +504,67 @@ class _SettingsPageState extends State<SettingsPage> {
 
   // ==================== build ====================
 
+  /// 编辑 DeepSeek API Key：输入后加密存储，不回显、不上报。
+  Future<void> _editApiKey() async {
+    final ai = context.read<AiProvider>();
+    final ctrl = TextEditingController(text: ai.apiKey);
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: T('DeepSeek API Key'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              S.t('Key 仅保存在本机加密存储中，用于调用 DeepSeek API'),
+              style: TextStyle(
+                  fontSize: 12,
+                  color: Theme.of(ctx).colorScheme.onSurfaceVariant),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: ctrl,
+              obscureText: true,
+              decoration: InputDecoration(
+                labelText: S.t('API Key'),
+                hintText: 'sk-...',
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false), child: T('取消')),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, true), child: T('保存')),
+        ],
+      ),
+    );
+    if (saved == true) {
+      await ai.setApiKey(ctrl.text);
+      ctrl.dispose();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: T(ai.hasApiKey ? 'API Key 已保存' : 'API Key 已清除')),
+        );
+      }
+    } else {
+      ctrl.dispose();
+    }
+  }
+
+  /// 拉起系统桌面（市面大众安卓手机的默认启动器）。
+  Future<void> _launchHome() async {
+    final ok = await UpdateService.launchHome();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: T(ok ? '已返回桌面' : '当前设备不支持或未找到桌面'),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final themeProvider = context.watch<ThemeProvider>();
@@ -444,8 +611,8 @@ class _SettingsPageState extends State<SettingsPage> {
                 value: themeProvider.followSystem,
                 size: 26,
                 borderColor: st.subColor,
-                onChanged: (v) =>
-                    themeProvider.setFollowSystem(v, systemIsDark: systemIsDark),
+                onChanged: (v) => themeProvider.setFollowSystem(v,
+                    systemIsDark: systemIsDark),
               ),
             ),
             ZDivider(style: st),
@@ -468,6 +635,18 @@ class _SettingsPageState extends State<SettingsPage> {
                 size: 26,
                 borderColor: st.subColor,
                 onChanged: (v) => context.read<GlassProvider>().setEnabled(v),
+              ),
+            ),
+            ZDivider(style: st),
+            ZRow(
+              title: '光晕效果',
+              subtitle: '在页面底层叠加柔和的主题色氛围光',
+              style: st,
+              trailing: ZCheck(
+                value: context.watch<GlowProvider>().enabled,
+                size: 26,
+                borderColor: st.subColor,
+                onChanged: (v) => context.read<GlowProvider>().setEnabled(v),
               ),
             ),
             ZDivider(style: st),
@@ -500,6 +679,38 @@ class _SettingsPageState extends State<SettingsPage> {
                 ),
               ),
             ],
+          ]),
+          const SizedBox(height: 14),
+          ZPanel(style: st, children: [
+            // ---------- AI 助手 ----------
+            ZRow(
+              title: 'AI 助手',
+              subtitle: '打开 DeepSeek 助手，分析日志、生成命令、解答运维问题',
+              style: st,
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const AiPage()),
+              ),
+            ),
+            ZDivider(style: st),
+            ZRow(
+              title: 'DeepSeek API Key',
+              subtitle: context.watch<AiProvider>().hasApiKey
+                  ? '已配置（加密存储，点此修改）'
+                  : '未配置，填写后即可使用 AI 助手',
+              style: st,
+              onTap: _editApiKey,
+            ),
+          ]),
+          const SizedBox(height: 14),
+          ZPanel(style: st, children: [
+            // ---------- 启动器 ----------
+            ZRow(
+              title: '回到桌面',
+              subtitle: '一键跳转到手机系统桌面（启动器）',
+              style: st,
+              onTap: _launchHome,
+            ),
           ]),
           const SizedBox(height: 14),
           ZPanel(style: st, children: [

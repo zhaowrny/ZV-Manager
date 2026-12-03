@@ -609,6 +609,46 @@ class S {
     '「{0}」已离线，可能已停止运行': '"{0}" is offline and may have stopped',
     '「{0}」已恢复在线': '"{0}" is back online',
     '「{0}」：{1} 进入服务器': '"{0}": {1} joined the server',
+    // ---- v2.4.0: AI / 光晕 / 自定义主题 / 快速服务器 / 启动器 ----
+    'AI 助手': 'AI Assistant',
+    '清空对话': 'Clear chat',
+    '选择模型': 'Choose model',
+    '均为 DeepSeek 官方满血模型，非轻量/蒸馏版':
+        'Both are official full-size DeepSeek models (not lite/distilled)',
+    '满血 V3': 'Full V3',
+    '满血 R1': 'Full R1',
+    '通用对话，响应更快': 'General chat, faster responses',
+    '深度推理，复杂问题更强': 'Deep reasoning, better for complex tasks',
+    '服务器管理助手': 'Server Management Assistant',
+    '问我 RCON 命令、模组依赖、性能优化等问题':
+        'Ask me about RCON commands, mod dependencies, performance tuning',
+    '输入问题…': 'Ask a question…',
+    '发送失败': 'Send failed',
+    '请先在「设置 → AI 助手」填写 DeepSeek API Key':
+        'Set a DeepSeek API Key in Settings → AI Assistant first',
+    'DeepSeek API Key': 'DeepSeek API Key',
+    'Key 仅保存在本机加密存储中，用于调用 DeepSeek API':
+        'The key is stored encrypted on this device only',
+    'API Key 已保存': 'API Key saved',
+    'API Key 已清除': 'API Key cleared',
+    '未配置，填写后即可使用 AI 助手': 'Not set — add one to use the AI assistant',
+    '已配置（加密存储，点此修改）': 'Configured (encrypted, tap to edit)',
+    '光晕效果': 'Glow effect',
+    '在页面底层叠加柔和的主题色氛围光': 'Soft theme-colored ambient glow behind pages',
+    '自定义配色': 'Custom color',
+    '选择一种颜色，全站强调色与界面色调将自动生成':
+        'Pick a color; the whole UI theme is generated from it',
+    '快速服务器（从模板填充）': 'Quick server (fill from template)',
+    '快速服务器模板': 'Quick server template',
+    '本机 / 局域网': 'Local / LAN',
+    '填充 127.0.0.1:25575': 'Fill 127.0.0.1:25575',
+    '远程面板服': 'Remote panel server',
+    '填充常用 RCON 端口 25575': 'Fill common RCON port 25575',
+    '回到桌面': 'Back to home',
+    '一键跳转到手机系统桌面（启动器）': 'Jump to the phone home screen (launcher)',
+    '已返回桌面': 'Back to home screen',
+    '当前设备不支持或未找到桌面': 'Home screen not available on this device',
+    '自定义': 'Custom',
   };
 
   static String t(String zh) => en ? (_en[zh] ?? zh) : zh;

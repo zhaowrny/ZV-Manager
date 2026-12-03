@@ -124,7 +124,8 @@ class BackgroundWidgetState extends State<BackgroundWidget>
   }
 
   /// 外部入口：按 `spec` 最新值切换壁纸。
-  void refreshBackground() => _apply(BackgroundWidget.spec.value, animate: true);
+  void refreshBackground() =>
+      _apply(BackgroundWidget.spec.value, animate: true);
 
   void _onSpecChanged() {
     if (!mounted) return;
@@ -142,7 +143,8 @@ class BackgroundWidgetState extends State<BackgroundWidget>
     }
   }
 
-  static String _keyOf(BackgroundSpec s) => s.isEmpty ? 'none' : '${s.type}:${s.path}';
+  static String _keyOf(BackgroundSpec s) =>
+      s.isEmpty ? 'none' : '${s.type}:${s.path}';
 
   Future<_Layer?> _buildLayer(BackgroundSpec spec) async {
     if (spec.isEmpty) return null;
@@ -263,24 +265,26 @@ class BackgroundWidgetState extends State<BackgroundWidget>
 
   Widget _buildLayerWidget(_Layer layer) {
     final v = layer.video;
-    if (v != null) {
-      return FittedBox(
-        fit: BoxFit.cover,
-        clipBehavior: Clip.hardEdge,
-        child: SizedBox(
-          width: v.value.size.width,
-          height: v.value.size.height,
-          child: VideoPlayer(v),
-        ),
-      );
-    }
-    return Image(
-      image: layer.image!,
-      fit: BoxFit.cover,
-      gaplessPlayback: true,
-      filterQuality: FilterQuality.medium,
-      excludeFromSemantics: true,
-    );
+    // 性能：壁纸层单独隔离重绘区域，视频逐帧刷新/淡入动画不会带动
+    // 上方整棵页面树重绘（页面滚动、状态刷新时壁纸也保持不动）。
+    final content = v != null
+        ? FittedBox(
+            fit: BoxFit.cover,
+            clipBehavior: Clip.hardEdge,
+            child: SizedBox(
+              width: v.value.size.width,
+              height: v.value.size.height,
+              child: VideoPlayer(v),
+            ),
+          )
+        : Image(
+            image: layer.image!,
+            fit: BoxFit.cover,
+            gaplessPlayback: true,
+            filterQuality: FilterQuality.medium,
+            excludeFromSemantics: true,
+          );
+    return RepaintBoundary(child: content);
   }
 
   @override
@@ -310,7 +314,8 @@ class BackgroundWidgetState extends State<BackgroundWidget>
           ),
 
         if (showingVideo)
-          IgnorePointer(child: ColoredBox(color: Colors.black.withOpacity(0.3))),
+          IgnorePointer(
+              child: ColoredBox(color: Colors.black.withOpacity(0.3))),
 
         _wrapWithTransparentTheme(widget.child),
       ],

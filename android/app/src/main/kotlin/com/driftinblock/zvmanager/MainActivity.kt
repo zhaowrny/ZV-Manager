@@ -59,6 +59,20 @@ class MainActivity : FlutterActivity() {
                         }
                     }
                 }
+                // 拉起系统桌面（启动器）：市面大众安卓手机都注册了 HOME category。
+                // 用 ACTION_MAIN + CATEGORY_HOME 回桌面，不依赖具体厂商启动器包名。
+                "launchHome" -> {
+                    try {
+                        val intent = Intent(Intent.ACTION_MAIN).apply {
+                            addCategory(Intent.CATEGORY_HOME)
+                            flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                        }
+                        startActivity(intent)
+                        result.success(true)
+                    } catch (e: ActivityNotFoundException) {
+                        result.error("NO_LAUNCHER", "未找到系统桌面", null)
+                    }
+                }
                 else -> result.notImplemented()
             }
         }

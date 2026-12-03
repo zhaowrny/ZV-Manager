@@ -39,6 +39,19 @@ class UpdateService {
     } catch (_) {}
   }
 
+  /// 拉起系统桌面（启动器）。
+  ///
+  /// 通过 ACTION_MAIN + CATEGORY_HOME 返回主屏幕，兼容市面大众安卓手机的
+  /// 默认启动器，无需知道具体厂商包名。非 Android 平台静默忽略。
+  static Future<bool> launchHome() async {
+    try {
+      final result = await _channel.invokeMethod<bool>('launchHome');
+      return result ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// 从 Gitee 拉取最新发布信息；接口异常返回 null（调用方决定是否静默处理）。
   static Future<UpdateInfo?> fetchInfo({String userAgent = ''}) async {
     final client = HttpClient();
