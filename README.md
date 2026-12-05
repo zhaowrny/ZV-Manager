@@ -37,6 +37,8 @@ ZV Manager 是一款轻量、安全的 Minecraft 服务器远程管理工具。�
 | 下载中心 | 下载完成自动经 SFTP 上传到服务器对应目录 | ✅ v2.0 新增 |
 | 终端 | SSH Shell（xterm 终端、快捷键栏、多会话标签、断线自动重连） | ✅ v2.0 新增 |
 | UI | Dashboard 卡片式首页 + 底部导航（服务器/控制台/玩家/模组/AI/音乐/我的）；卡片 ZL3 重做（状态色条 + 图标块 + 人数/TPS/延迟三段指标），音乐播放中导航显示呼吸光点 | ✅ v2.0 新增 / v2.5.1 重做 |
+| 平板 / 横屏 | 响应式布局：≥600dp 自动切换左侧导航栏 + 内容限宽居中，Dashboard 状态卡宽屏 4 列，AI 气泡限宽；横屏不锁死，全屏幕适配 | ✅ v2.6 新增 |
+| UI / 液态玻璃 | Apple 风格 Liquid Glass：背景模糊 + 过饱和、边缘青/品红/暖白色散描边、常驻镜面高光带、顶部入射光与厚度暗边，覆盖面板/顶栏/底栏 | ✅ v2.7 升级 |
 | UI | 全站 ZL2 风格（分组圆角面板 / 两行式设置行 / 胶囊开关 / 透明沉浸顶栏） | ✅ v2.0 新增 |
 | UI | 控制台日志级别着色（INFO 绿 / WARN 黄 / ERROR 红） | ✅ v2.0 新增 |
 | 依赖仓库 | SQLite 依赖索引 + 增量同步 + 依赖树查询 + 缺失依赖一键补齐 + 重复检测 | ✅ v2.0 新增 |
@@ -52,7 +54,7 @@ ZV Manager 是一款轻量、安全的 Minecraft 服务器远程管理工具。�
 
 | 项目 | 说明 |
 |------|------|
-| **版本** | 2.5.1 |
+| **版本** | 2.7.0 |
 | **框架** | Flutter 3.x |
 | **语言** | Dart 3.x |
 | **目标平台** | Android 7.0+ / Web |
@@ -96,12 +98,14 @@ lib/
 │   │   ├── rcon_client.dart               # RCON 客户端
 │   │   ├── rcon_stream_parser.dart        # RCON 流解析
 │   │   ├── release_notes.dart             # 版本更新日志（按版本聚合）
+│   │   ├── responsive.dart                # 响应式断点（平板/横屏 ≥600dp + 内容限宽）
 │   │   ├── update_info.dart               # 更新信息模型
 │   │   └── update_service.dart            # Gitee Release 更新检查 / 安装
 │   └── widgets/
 │       ├── background_widget.dart         # 全局壁纸背景（交叉淡入防闪）
 │       ├── empty_state_page.dart          # 空态占位页
 │       ├── liquid_glass.dart              # 真正液态玻璃光学层（厚度/边缘聚光/光泽）
+│       ├── playing_dot.dart               # 导航播放中呼吸光点（胶囊 / 平板 Rail 共用）
 │       ├── update_dialog.dart             # 版本更新弹窗（更新日志 / 下载进度）
 │       ├── user_agreement_dialog.dart     # 用户守则弹窗
 │       └── z_widgets.dart                 # ZL2 公共组件库（ZPanel / ZRow / ZSwitch / ZAppBar / ZSheetRow …）

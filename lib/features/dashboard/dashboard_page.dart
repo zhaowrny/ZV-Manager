@@ -11,6 +11,7 @@ import '../mod_manager/mod_list_page.dart';
 import '../terminal/terminal_page.dart';
 import 'server_picker_bar.dart';
 import '../../core/l10n/strings.dart';
+import '../../core/utils/responsive.dart';
 import '../../core/widgets/z_widgets.dart';
 
 /// 服务器 Dashboard：卡片式布局展示选中服务器的
@@ -31,7 +32,8 @@ class _DashboardPageState extends State<DashboardPage> {
     super.initState();
     _refreshAll();
     // 每 5 秒轮询一次，用于断线提醒
-    _pollTimer = Timer.periodic(const Duration(seconds: 5), (_) => _refreshAll(alertOnDrop: true));
+    _pollTimer = Timer.periodic(
+        const Duration(seconds: 5), (_) => _refreshAll(alertOnDrop: true));
   }
 
   @override
@@ -83,7 +85,8 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   /// 服务器卡片菜单：编辑 / 删除。
-  Future<void> _onServerAction(BuildContext context, ServerConfig s, String action) async {
+  Future<void> _onServerAction(
+      BuildContext context, ServerConfig s, String action) async {
     final serverProvider = context.read<ServerProvider>();
     final rconProvider = context.read<RconProvider>();
     final holder = context.read<SelectedServerHolder>();
@@ -106,7 +109,8 @@ class _DashboardPageState extends State<DashboardPage> {
           title: T('删除服务器'),
           content: Text(S.f('确定要删除「{0}」吗？仅删除本应用中的连接配置，不影响服务器本身。', [s.name])),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(context, false), child: T('取消')),
+            TextButton(
+                onPressed: () => Navigator.pop(context, false), child: T('取消')),
             FilledButton(
               style: FilledButton.styleFrom(backgroundColor: Colors.red),
               onPressed: () => Navigator.pop(context, true),
@@ -155,7 +159,8 @@ class _DashboardPageState extends State<DashboardPage> {
   Widget build(BuildContext context) {
     final servers = context.watch<ServerProvider>().servers;
     final holder = context.watch<SelectedServerHolder>();
-    final selected = holder.server ?? (servers.isNotEmpty ? servers.first : null);
+    final selected =
+        holder.server ?? (servers.isNotEmpty ? servers.first : null);
     final hasWallpaper = context.watch<WallpaperProvider>().hasWallpaper;
     final status = selected != null ? _status[selected.id] : null;
     final st = ZStyle.of(context, hasWallpaper: hasWallpaper);
@@ -187,112 +192,120 @@ class _DashboardPageState extends State<DashboardPage> {
             ),
       body: servers.isEmpty
           ? _EmptyDashboard(onAdd: _addServer, style: st)
-          : RefreshIndicator(
-              onRefresh: _refreshAll,
-              child: ListView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                // 性能：预渲染一屏内容，减少快速滚动时的空白帧
-                cacheExtent: 600,
-                padding: const EdgeInsets.fromLTRB(16, 6, 16, 96),
-                children: [
-                  // ---------- 当前服务器 ----------
-                  if (selected != null)
-                    _CurrentServerPanel(
-                      server: selected,
-                      status: status,
-                      servers: servers,
-                      style: st,
-                      onSelect: (s) {
-                        holder.select(s);
-                        setState(() {});
-                      },
-                    ),
-                  const SizedBox(height: 16),
-                  _label(S.t('运行状态'), st),
-                  GridView.count(
-                    crossAxisCount: 2,
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    childAspectRatio: 1.95,
-                    mainAxisSpacing: 10,
-                    crossAxisSpacing: 10,
-                    children: [
-                      _statusTile(
+          : Responsive.centerContent(
+              RefreshIndicator(
+                onRefresh: _refreshAll,
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  // 性能：预渲染一屏内容，减少快速滚动时的空白帧
+                  cacheExtent: 600,
+                  padding: const EdgeInsets.fromLTRB(16, 6, 16, 96),
+                  children: [
+                    // ---------- 当前服务器 ----------
+                    if (selected != null)
+                      _CurrentServerPanel(
+                        server: selected,
+                        status: status,
+                        servers: servers,
                         style: st,
-                        icon: status?.online == true
-                            ? Icons.wifi_rounded
-                            : Icons.wifi_off_rounded,
-                        color: status?.online == true
-                            ? kZAccent
-                            : const Color(0xFFEF5350),
-                        label: status?.online == true ? '在线' : '离线',
-                        sub: status == null ? '—' : '${status.latencyMs}ms',
+                        onSelect: (s) {
+                          holder.select(s);
+                          setState(() {});
+                        },
                       ),
-                      _statusTile(
-                        style: st,
-                        icon: Icons.people_alt_rounded,
-                        color: const Color(0xFF42A5F5),
-                        label: S.t('在线人数'),
-                        sub: '${status?.playerCount ?? 0}',
-                      ),
-                      _statusTile(
-                        style: st,
-                        icon: Icons.speed_rounded,
-                        color: const Color(0xFFFFA726),
-                        label: 'TPS',
-                        sub: status?.tps?.toStringAsFixed(1) ?? '—',
-                      ),
-                      _statusTile(
-                        style: st,
-                        icon: Icons.storage_rounded,
-                        color: const Color(0xFFAB47BC),
-                        label: S.t('磁盘'),
-                        sub: S.t('需 SSH 终端'),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 20),
-                  _label(S.t('服务器'), st),
-                  ZPanel(style: st, children: [
-                    for (var i = 0; i < servers.length; i++) ...[
-                      if (i > 0) ZDivider(style: st),
-                      _serverRow(servers[i], selected, st),
-                    ],
-                  ]),
-                  const SizedBox(height: 20),
-                  _label(S.t('快捷入口'), st),
-                  ZPanel(style: st, children: [
-                    ZRow(
-                      title: '下载中心',
-                      subtitle: '搜索 Modrinth 模组，镜像加速下载',
-                      style: st,
-                      leading: _entryIcon(Icons.download_rounded,
-                          const Color(0xFF42A5F5)),
-                      onTap: () => Navigator.push(context,
-                          MaterialPageRoute(builder: (_) => const DownloadPage())),
+                    const SizedBox(height: 16),
+                    _label(S.t('运行状态'), st),
+                    GridView.count(
+                      crossAxisCount: Responsive.isTablet(context) ? 4 : 2,
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      childAspectRatio: 1.95,
+                      mainAxisSpacing: 10,
+                      crossAxisSpacing: 10,
+                      children: [
+                        _statusTile(
+                          style: st,
+                          icon: status?.online == true
+                              ? Icons.wifi_rounded
+                              : Icons.wifi_off_rounded,
+                          color: status?.online == true
+                              ? kZAccent
+                              : const Color(0xFFEF5350),
+                          label: status?.online == true ? '在线' : '离线',
+                          sub: status == null ? '—' : '${status.latencyMs}ms',
+                        ),
+                        _statusTile(
+                          style: st,
+                          icon: Icons.people_alt_rounded,
+                          color: const Color(0xFF42A5F5),
+                          label: S.t('在线人数'),
+                          sub: '${status?.playerCount ?? 0}',
+                        ),
+                        _statusTile(
+                          style: st,
+                          icon: Icons.speed_rounded,
+                          color: const Color(0xFFFFA726),
+                          label: 'TPS',
+                          sub: status?.tps?.toStringAsFixed(1) ?? '—',
+                        ),
+                        _statusTile(
+                          style: st,
+                          icon: Icons.storage_rounded,
+                          color: const Color(0xFFAB47BC),
+                          label: S.t('磁盘'),
+                          sub: S.t('需 SSH 终端'),
+                        ),
+                      ],
                     ),
-                    ZDivider(style: st),
-                    ZRow(
-                      title: '远程终端',
-                      subtitle: '通过 SSH 执行任意命令',
-                      style: st,
-                      leading: _entryIcon(
-                          Icons.terminal_rounded, const Color(0xFFFF7043)),
-                      onTap: () => Navigator.push(context,
-                          MaterialPageRoute(builder: (_) => const TerminalPage())),
-                    ),
-                    ZDivider(style: st),
-                    ZRow(
-                      title: '模组管理',
-                      subtitle: '上传、删除、查看依赖',
-                      style: st,
-                      leading: _entryIcon(
-                          Icons.extension_rounded, const Color(0xFFAB47BC)),
-                      onTap: () => Navigator.push(context,
-                          MaterialPageRoute(builder: (_) => const ModListPage())),
-                    ),
-                  ]),
-                ],
+                    const SizedBox(height: 20),
+                    _label(S.t('服务器'), st),
+                    ZPanel(style: st, children: [
+                      for (var i = 0; i < servers.length; i++) ...[
+                        if (i > 0) ZDivider(style: st),
+                        _serverRow(servers[i], selected, st),
+                      ],
+                    ]),
+                    const SizedBox(height: 20),
+                    _label(S.t('快捷入口'), st),
+                    ZPanel(style: st, children: [
+                      ZRow(
+                        title: '下载中心',
+                        subtitle: '搜索 Modrinth 模组，镜像加速下载',
+                        style: st,
+                        leading: _entryIcon(
+                            Icons.download_rounded, const Color(0xFF42A5F5)),
+                        onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                                builder: (_) => const DownloadPage())),
+                      ),
+                      ZDivider(style: st),
+                      ZRow(
+                        title: '远程终端',
+                        subtitle: '通过 SSH 执行任意命令',
+                        style: st,
+                        leading: _entryIcon(
+                            Icons.terminal_rounded, const Color(0xFFFF7043)),
+                        onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                                builder: (_) => const TerminalPage())),
+                      ),
+                      ZDivider(style: st),
+                      ZRow(
+                        title: '模组管理',
+                        subtitle: '上传、删除、查看依赖',
+                        style: st,
+                        leading: _entryIcon(
+                            Icons.extension_rounded, const Color(0xFFAB47BC)),
+                        onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                                builder: (_) => const ModListPage())),
+                      ),
+                    ]),
+                  ],
+                ),
               ),
             ),
     );
@@ -550,8 +563,8 @@ class _EmptyDashboard extends StatelessWidget {
             Text(
               S.t('填入主机地址与 RCON 密码，即可在手机上管理'),
               textAlign: TextAlign.center,
-              style: TextStyle(
-                  fontSize: 12.5, height: 1.5, color: style.subColor),
+              style:
+                  TextStyle(fontSize: 12.5, height: 1.5, color: style.subColor),
             ),
             const SizedBox(height: 22),
             FilledButton.icon(

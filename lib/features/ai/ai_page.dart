@@ -199,7 +199,9 @@ class _AiPageState extends State<AiPage> {
                           padding: const EdgeInsets.symmetric(
                               horizontal: 14, vertical: 10),
                           constraints: BoxConstraints(
-                            maxWidth: MediaQuery.of(context).size.width * 0.82,
+                            // 宽屏/平板限制气泡最大宽度，避免一行文字过长
+                            maxWidth: (MediaQuery.sizeOf(context).width * 0.82)
+                                .clamp(0.0, 720.0),
                           ),
                           decoration: BoxDecoration(
                             color: isUser

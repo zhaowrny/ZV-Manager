@@ -3,6 +3,7 @@ import 'dart:ui' show ImageFilter, lerpDouble;
 import 'package:flutter/material.dart';
 
 import '../../core/widgets/liquid_glass.dart';
+import '../../core/widgets/playing_dot.dart';
 import '../../core/widgets/z_widgets.dart';
 
 /// 悬浮胶囊底部导航。
@@ -255,7 +256,7 @@ class _NavPillItem extends StatelessWidget {
                             Positioned(
                               right: -3,
                               top: -2,
-                              child: _PlayingDot(color: fg),
+                              child: PlayingDot(color: fg),
                             ),
                         ],
                       ),
@@ -293,54 +294,6 @@ class _NavPillItem extends StatelessWidget {
           );
         },
       ),
-    );
-  }
-}
-
-/// 播放中呼吸光点：叠在导航图标右上角，提示后台正在播放。
-class _PlayingDot extends StatefulWidget {
-  final Color color;
-  const _PlayingDot({required this.color});
-
-  @override
-  State<_PlayingDot> createState() => _PlayingDotState();
-}
-
-class _PlayingDotState extends State<_PlayingDot>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _ctrl = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1100),
-  )..repeat(reverse: true);
-
-  @override
-  void dispose() {
-    _ctrl.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _ctrl,
-      builder: (context, _) {
-        final glow = 0.25 + 0.4 * _ctrl.value;
-        return Container(
-          width: 7,
-          height: 7,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: widget.color,
-            boxShadow: [
-              BoxShadow(
-                color: widget.color.withOpacity(glow),
-                blurRadius: 5,
-                spreadRadius: 1.5,
-              ),
-            ],
-          ),
-        );
-      },
     );
   }
 }

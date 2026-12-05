@@ -11,6 +11,7 @@ import 'server_card.dart';
 import 'server_form_dialog.dart';
 import '../../core/l10n/strings.dart';
 import '../../core/widgets/z_widgets.dart';
+import '../../core/utils/responsive.dart';
 
 class ServerListPage extends StatefulWidget {
   const ServerListPage({super.key});
@@ -211,32 +212,34 @@ class _ServerListPageState extends State<ServerListPage> {
       ),
       body: servers.isEmpty
           ? _EmptyState(onAdd: _addServer)
-          : RefreshIndicator(
-              onRefresh: _refreshAll,
-              child: ListView.builder(
-                padding: const EdgeInsets.fromLTRB(14, 8, 14, 96),
-                itemCount: servers.length,
-                itemBuilder: (_, i) {
-                  final server = servers[i];
-                  final status = _statusCache[server.id];
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: ServerCard(
-                      // key 绑定服务器 id：增删改后卡片状态不会错位到别的服务器
-                      key: ValueKey(server.id),
-                      name: server.name,
-                      host: server.host,
-                      port: server.port,
-                      state: _cardStateOf(server.id, status),
-                      playerCount: status?.playerCount,
-                      latencyMs: status?.latencyMs,
-                      tps: status?.tps,
-                      onTap: () => _openConsole(server),
-                      onEdit: () => _editServer(server),
-                      onDelete: () => _deleteServer(server),
-                    ),
-                  );
-                },
+          : Responsive.centerContent(
+              RefreshIndicator(
+                onRefresh: _refreshAll,
+                child: ListView.builder(
+                  padding: const EdgeInsets.fromLTRB(14, 8, 14, 96),
+                  itemCount: servers.length,
+                  itemBuilder: (_, i) {
+                    final server = servers[i];
+                    final status = _statusCache[server.id];
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: ServerCard(
+                        // key 绑定服务器 id：增删改后卡片状态不会错位到别的服务器
+                        key: ValueKey(server.id),
+                        name: server.name,
+                        host: server.host,
+                        port: server.port,
+                        state: _cardStateOf(server.id, status),
+                        playerCount: status?.playerCount,
+                        latencyMs: status?.latencyMs,
+                        tps: status?.tps,
+                        onTap: () => _openConsole(server),
+                        onEdit: () => _editServer(server),
+                        onDelete: () => _deleteServer(server),
+                      ),
+                    );
+                  },
+                ),
               ),
             ),
       floatingActionButton: FloatingActionButton.extended(

@@ -1,18 +1,21 @@
 import 'package:flutter/material.dart';
 
-/// 高保真液态玻璃壳。
+/// Apple 风格液态玻璃壳（Liquid Glass）。
 ///
-/// 与早期「BackdropFilter 模糊 + 一条斜高光」不同，这里叠加了液态玻璃的
-/// 几个标志性光学层：
-///  1. 玻璃体渐变 —— 左上略亮、右下略暗，形成通透的厚度感；
-///  2. 顶部入射光 —— 从顶边向下渐隐的柔和亮带，模拟光从上方入射；
-///  3. 边缘透镜聚光 —— 沿圆角描一圈扫角渐变描边（有亮有暗），
-///     这是「厚玻璃边缘聚光」最标志性的观感；
-///  4. 内侧厚度暗边 —— 让玻璃看起来有实体厚度而非一张半透明纸；
-///  5. 流动高光 —— 首帧一次性斜向扫过，模拟光泽流动。
+/// 苹果 Liquid Glass 的观感由多层叠加的光学效果构成，这里逐层还原：
+///  1. 通透玻璃体 —— 左上微亮、右下微暗，靠调用方的背景模糊透出内容；
+///  2. 顶部入射光 —— 顶边向下渐隐的柔和亮带，模拟光从上方入射；
+///  3. 镜面高光带 —— 一条常驻的斜向窄亮带，模拟玻璃表面的镜面反射；
+///  4. 边缘色散 —— 青 / 品红 / 暖白三道错位描边，模拟厚玻璃边缘的分色
+///     （这是苹果液态玻璃最标志性、也最容易被忽略的一层）；
+///  5. 透镜聚光 —— 扫角渐变描边，左上亮、右下暗，形成厚玻璃边缘；
+///  6. 内侧厚度暗边 —— 让玻璃看起来有实体厚度而非一张半透明纸；
+///  7. 流动高光 —— 入场时斜向扫过一次，模拟光泽流动。
 ///
-/// 背景模糊由调用方的 BackdropFilter 负责；本组件只绘制玻璃自身的光学层，
-/// 因此可安全复用在面板、顶栏、底栏等任意位置，全部使用 Flutter 稳定 API。
+/// 说明：Flutter 的 BackdropFilter 只接受 ImageFilter，无法对背景做非线性
+/// 位移折射（那需要 fragment shader 作为 backdrop 输入，标准 API 不支持）。
+/// 因此这里聚焦可稳定还原的「色散 + 镜面 + 透镜边缘 + 厚度」，
+/// 与苹果静态观感一致，且兼容 Flutter 3.24 稳定 API、无需平台通道。
 class LiquidGlass extends StatefulWidget {
   final Widget child;
   final BorderRadius borderRadius;
@@ -49,7 +52,7 @@ class _LiquidGlassState extends State<LiquidGlass>
     if (widget.animateSheen) {
       _ctrl = AnimationController(
         vsync: this,
-        duration: const Duration(milliseconds: 1100),
+        duration: const Duration(milliseconds: 1150),
       )..forward();
     }
   }
@@ -60,7 +63,7 @@ class _LiquidGlassState extends State<LiquidGlass>
     if (widget.animateSheen && !oldWidget.animateSheen) {
       _ctrl ??= AnimationController(
         vsync: this,
-        duration: const Duration(milliseconds: 1100),
+        duration: const Duration(milliseconds: 1150),
       );
       _ctrl!.forward(from: 0);
     }
@@ -93,6 +96,11 @@ class _LiquidGlassPainter extends CustomPainter {
   final Color edge;
   final double sheen;
 
+  // 色散三色：冷青、品红、暖白，错位叠出玻璃边缘的分色。
+  static const Color _cyan = Color(0xFF6FE3FF);
+  static const Color _magenta = Color(0xFFFF8FD8);
+  static const Color _warm = Color(0xFFFFF4E2);
+
   _LiquidGlassPainter({
     required this.radius,
     required this.tint,
@@ -106,7 +114,7 @@ class _LiquidGlassPainter extends CustomPainter {
     final rect = Offset.zero & size;
     final rrect = radius.toRRect(rect);
 
-    // 1) 玻璃体：左上微亮 → 右下微暗，营造通透厚度。
+    // 1) 通透玻璃体：左上微亮 → 右下微暗，形成厚度感。
     final body = Paint()
       ..shader = LinearGradient(
         begin: Alignment.topLeft,
@@ -114,8 +122,9 @@ class _LiquidGlassPainter extends CustomPainter {
         colors: [
           Color.alphaBlend(edge.withOpacity(0.16), tint),
           tint,
-          Color.alphaBlend(Colors.black.withOpacity(0.14), tint),
+          Color.alphaBlend(Colors.black.withOpacity(0.12), tint),
         ],
+        stops: const [0.0, 0.52, 1.0],
       ).createShader(rect);
     canvas.drawRRect(rrect, body);
 
@@ -126,32 +135,49 @@ class _LiquidGlassPainter extends CustomPainter {
     final topLight = Paint()
       ..shader = LinearGradient(
         begin: Alignment.topCenter,
-        end: const Alignment(0, 0.7),
+        end: const Alignment(0, 0.72),
         colors: [
-          edge.withOpacity(0.5),
-          edge.withOpacity(0.12),
+          edge.withOpacity(0.52),
+          edge.withOpacity(0.14),
           edge.withOpacity(0),
         ],
+        stops: const [0.0, 0.42, 1.0],
       ).createShader(rect);
     canvas.drawRect(rect, topLight);
 
-    // 3) 流动高光：一条斜向窄带，入场时扫过一次。
+    // 3) 镜面高光带：一条常驻的斜向窄亮带，模拟玻璃表面的镜面反射。
+    //    苹果玻璃即使静止，表面也有一道柔和反光，而非纯色块。
+    final specular = Paint()
+      ..shader = LinearGradient(
+        begin: const Alignment(-1.1, -1),
+        end: const Alignment(0.6, 1),
+        colors: [
+          Colors.white.withOpacity(0),
+          Colors.white.withOpacity(0.13),
+          Colors.white.withOpacity(0.03),
+          Colors.white.withOpacity(0),
+        ],
+        stops: const [0.0, 0.36, 0.58, 1.0],
+      ).createShader(rect);
+    canvas.drawRect(rect, specular);
+
+    // 4) 流动高光：一条更亮的斜向窄带，入场时扫过一次。
     if (sheen > 0 && sheen < 1) {
       final p = sheen * 1.8 - 0.4;
       final band = Paint()
         ..shader = LinearGradient(
-          begin: Alignment(p - 0.28, -1),
-          end: Alignment(p + 0.28, 1),
+          begin: Alignment(p - 0.30, -1),
+          end: Alignment(p + 0.30, 1),
           colors: [
             Colors.transparent,
-            Colors.white.withOpacity(0.20),
+            Colors.white.withOpacity(0.24),
             Colors.transparent,
           ],
         ).createShader(rect);
       canvas.drawRect(rect, band);
     }
 
-    // 4) 内侧厚度暗边：底/右一侧更暗，玻璃有实体感。
+    // 5) 内侧厚度暗边：底/右一侧更暗，玻璃有实体感。
     final inner = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 3
@@ -160,28 +186,76 @@ class _LiquidGlassPainter extends CustomPainter {
         end: Alignment.bottomRight,
         colors: [
           Colors.transparent,
-          Colors.black.withOpacity(0.16),
+          Colors.black.withOpacity(0.18),
         ],
       ).createShader(rect);
     canvas.drawRRect(rrect.deflate(1.5), inner);
     canvas.restore();
 
-    // 5) 边缘透镜聚光：扫角渐变描边（左上亮、右下暗）。
+    // 6) 边缘色散：青 / 品红 / 暖白三道错位的扫角描边。
+    //    三道描边用不同的 deflate 与 stops，让分色只在不同角显现，
+    //    模拟白光穿过厚玻璃边缘被折射成光谱的效果。
+    final cyanEdge = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.2
+      ..shader = SweepGradient(
+        colors: [
+          _cyan.withOpacity(0),
+          _cyan.withOpacity(0.85),
+          _cyan.withOpacity(0),
+          _cyan.withOpacity(0.55),
+          _cyan.withOpacity(0),
+        ],
+        stops: const [0.0, 0.16, 0.40, 0.72, 1.0],
+      ).createShader(rect);
+    canvas.drawRRect(rrect.deflate(0.4), cyanEdge);
+
+    final magentaEdge = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.8
+      ..shader = SweepGradient(
+        colors: [
+          _magenta.withOpacity(0.45),
+          _magenta.withOpacity(0),
+          _magenta.withOpacity(0.75),
+          _magenta.withOpacity(0),
+          _magenta.withOpacity(0.45),
+        ],
+        stops: const [0.0, 0.24, 0.52, 0.80, 1.0],
+      ).createShader(rect);
+    canvas.drawRRect(rrect.deflate(1.4), magentaEdge);
+
+    final warmEdge = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.0
+      ..shader = SweepGradient(
+        colors: [
+          _warm.withOpacity(0.9),
+          _warm.withOpacity(0.1),
+          _warm.withOpacity(0.65),
+          _warm.withOpacity(0.1),
+          _warm.withOpacity(0.9),
+        ],
+        stops: const [0.0, 0.28, 0.5, 0.72, 1.0],
+      ).createShader(rect);
+    canvas.drawRRect(rrect.deflate(0.9), warmEdge);
+
+    // 7) 透镜聚光：高光基色的扫角描边（左上亮、右下暗），
+    //    叠在色散之上收住边缘，形成清晰明亮的玻璃轮廓。
     final outline = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.5
+      ..strokeWidth = 1.3
       ..shader = SweepGradient(
         colors: [
           edge.withOpacity(0.95),
-          edge.withOpacity(0.18),
-          edge.withOpacity(0.75),
           edge.withOpacity(0.12),
+          edge.withOpacity(0.70),
+          edge.withOpacity(0.10),
           edge.withOpacity(0.95),
         ],
         stops: const [0.0, 0.22, 0.5, 0.78, 1.0],
-        tileMode: TileMode.clamp,
       ).createShader(rect);
-    canvas.drawRRect(rrect.deflate(0.75), outline);
+    canvas.drawRRect(rrect.deflate(0.65), outline);
   }
 
   @override

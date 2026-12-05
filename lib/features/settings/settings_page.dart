@@ -12,6 +12,7 @@ import '../../core/services/notification_service.dart';
 import '../../core/services/server_monitor_service.dart';
 import '../../core/widgets/background_widget.dart';
 import '../../core/widgets/z_widgets.dart';
+import '../../core/utils/responsive.dart';
 import '../../providers/theme_provider.dart';
 import '../../providers/wallpaper_provider.dart';
 import '../../providers/glass_provider.dart';
@@ -583,7 +584,7 @@ class _SettingsPageState extends State<SettingsPage> {
         title: T('设置'),
         backgroundColor: Colors.transparent,
       ),
-      body: ListView(
+      body: Responsive.centerContent(ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
           ZPanel(style: st, children: [
@@ -865,7 +866,7 @@ class _SettingsPageState extends State<SettingsPage> {
             ),
           ]),
         ],
-      ),
+      )),
     );
   }
 }

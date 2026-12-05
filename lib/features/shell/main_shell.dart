@@ -11,6 +11,8 @@ import '../mod_manager/mod_list_page.dart';
 import '../player_management/player_list_page.dart';
 import '../settings/settings_page.dart';
 import '../../providers/music_provider.dart';
+import '../../core/utils/responsive.dart';
+import '../../core/widgets/playing_dot.dart';
 import '../terminal/terminal_page.dart';
 import '../ai/ai_page.dart';
 import '../music/music_page.dart';
@@ -51,6 +53,8 @@ class _MainShellState extends State<MainShell> {
     Icons.settings_outlined,
   ];
 
+  void _selectTab(int i) => setState(() => _index = i);
+
   @override
   Widget build(BuildContext context) {
     final en = context.watch<LanguageProvider>().isEnglish;
@@ -72,17 +76,128 @@ class _MainShellState extends State<MainShell> {
       const MusicPage(),
       const SettingsPage(),
     ];
-    return Scaffold(
-      body: IndexedStack(index: _index, children: pages),
-      bottomNavigationBar: PillNavBar(
-        selectedIndex: _index,
-        labels: labels,
-        selectedIcons: _selectedIcons,
-        unselectedIcons: _unselectedIcons,
-        onSelected: (i) => setState(() => _index = i),
-        hasWallpaper: hasWallpaper,
-        playingIndex: musicPlaying ? 5 : null,
+    // 平板 / 横屏宽屏：左侧 Rail 常驻，右侧内容；窄屏仍用底部胶囊。
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth >= Responsive.tablet) {
+          return Scaffold(
+            body: Row(
+              children: [
+                _TabletRail(
+                  selectedIndex: _index,
+                  labels: labels,
+                  icons: _unselectedIcons,
+                  onSelected: _selectTab,
+                  musicPlaying: musicPlaying,
+                ),
+                Expanded(
+                  child: IndexedStack(index: _index, children: pages),
+                ),
+              ],
+            ),
+          );
+        }
+        return Scaffold(
+          body: IndexedStack(index: _index, children: pages),
+          bottomNavigationBar: PillNavBar(
+            selectedIndex: _index,
+            labels: labels,
+            selectedIcons: _selectedIcons,
+            unselectedIcons: _unselectedIcons,
+            onSelected: _selectTab,
+            hasWallpaper: hasWallpaper,
+            playingIndex: musicPlaying ? 5 : null,
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// 平板 / 横屏用的左侧导航栏。
+///
+/// 常驻展开文字，7 个目的地竖排不拥挤；音乐播放中在图标右上角显示呼吸光点。
+class _TabletRail extends StatelessWidget {
+  final int selectedIndex;
+  final List<String> labels;
+  final List<IconData> icons;
+  final ValueChanged<int> onSelected;
+  final bool musicPlaying;
+
+  const _TabletRail({
+    required this.selectedIndex,
+    required this.labels,
+    required this.icons,
+    required this.onSelected,
+    required this.musicPlaying,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final hasWallpaper = context.watch<WallpaperProvider>().hasWallpaper;
+    // 有壁纸时 Rail 半透明深底配白色内容，与底部胶囊一致保持沉浸感
+    final bg = hasWallpaper
+        ? Colors.black.withOpacity(0.28)
+        : scheme.surfaceContainerLow;
+    final indicator =
+        hasWallpaper ? Colors.white.withOpacity(0.18) : scheme.primaryContainer;
+
+    return NavigationRail(
+      backgroundColor: bg,
+      selectedIndex: selectedIndex,
+      onDestinationSelected: onSelected,
+      labelType: NavigationRailLabelType.all,
+      minWidth: 76,
+      extended: false,
+      groupAlignment: -0.85,
+      indicatorColor: indicator,
+      selectedIconTheme: IconThemeData(
+        color: hasWallpaper ? Colors.white : scheme.primary,
       ),
+      unselectedIconTheme: IconThemeData(
+        color: hasWallpaper
+            ? Colors.white.withOpacity(0.65)
+            : scheme.onSurfaceVariant,
+      ),
+      selectedLabelTextStyle: TextStyle(
+        fontSize: 11.5,
+        fontWeight: FontWeight.w700,
+        color: hasWallpaper ? Colors.white : scheme.primary,
+      ),
+      unselectedLabelTextStyle: TextStyle(
+        fontSize: 11.5,
+        color: hasWallpaper
+            ? Colors.white.withOpacity(0.65)
+            : scheme.onSurfaceVariant,
+      ),
+      leading: Padding(
+        padding: const EdgeInsets.only(top: 12, bottom: 8),
+        child: Icon(Icons.dns_rounded,
+            color: hasWallpaper ? Colors.white : kZAccent, size: 26),
+      ),
+      destinations: [
+        for (var i = 0; i < labels.length; i++)
+          NavigationRailDestination(
+            icon: _railIcon(
+                i, hasWallpaper ? Colors.white : scheme.onSurfaceVariant),
+            selectedIcon:
+                _railIcon(i, hasWallpaper ? Colors.white : scheme.primary),
+            label: Text(labels[i]),
+          ),
+      ],
+    );
+  }
+
+  Widget _railIcon(int i, Color color) {
+    final icon = Icon(icons[i], size: 22);
+    if (i != 5 || !musicPlaying) return icon;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        icon,
+        Positioned(right: -3, top: -2, child: PlayingDot(color: kZAccent)),
+      ],
     );
   }
 }
