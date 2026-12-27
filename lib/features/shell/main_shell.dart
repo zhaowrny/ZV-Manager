@@ -297,7 +297,8 @@ class _ConsoleTabState extends State<_ConsoleTab> {
                   child: Text(S.f('RCON 连接失败：{0}', [snap.error.toString()]))),
             );
           }
-          return ConsolePage(rconClient: snap.data!, bottom: _switch());
+          return ConsolePage(
+              rconClient: snap.data!, bottom: _switch(), isBedrock: server.isBedrock);
         },
       );
     }
@@ -379,7 +380,8 @@ class _PlayerTab extends StatelessWidget {
                 child: Text(S.f('RCON 连接失败：{0}', [snap.error.toString()]))),
           );
         }
-        return PlayerListPage(rconClient: snap.data!); // 自带 AppBar
+        return PlayerListPage(
+            rconClient: snap.data!, isBedrock: server.isBedrock); // 自带 AppBar
       },
     );
   }

@@ -323,8 +323,27 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   Future<void> _pickVideo() async {
-    final picked = await FilePicker.pickFile(type: FileType.video);
-    final filePath = picked?.path;
+    FilePickerResult? result;
+    try {
+      result = await FilePicker.platform.pickFiles(type: FileType.video);
+    } catch (e) {
+      debugPrint('选择视频失败: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: T('选择视频失败，请检查文件权限后重试')),
+        );
+      }
+      return;
+    }
+    if (result == null || result.files.isEmpty) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: T('未选择视频')),
+        );
+      }
+      return;
+    }
+    final filePath = result.files.single.path;
     if (filePath == null) return;
 
     final path = await _saveFileToAssets(filePath, 'video');

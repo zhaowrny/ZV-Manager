@@ -2,6 +2,14 @@ import 'package:flutter/foundation.dart';
 import '../data/services/secure_storage_service.dart';
 import '../core/services/backup_service.dart';
 
+/// Minecraft 服务端版本族。
+enum ServerEdition {
+  java,
+  bedrock;
+
+  String get label => this == ServerEdition.bedrock ? '基岩版' : 'Java 版';
+}
+
 /// 一台 Minecraft 服务器的连接配置。
 ///
 /// 包含两组凭据：
@@ -9,12 +17,19 @@ import '../core/services/backup_service.dart';
 /// - **SSH**（ssh* 字段）：SFTP 文件操作、终端、日志。
 ///
 /// 两组凭据相互独立，只填 RCON 也能正常使用控制台与玩家功能。
+/// v3.0 起支持基岩版：状态探测走 UDP 19132，命令需服务端开启 RCON 桥。
 class ServerConfig {
   final String id;
   final String name;
   final String host;
   final int port;
   final String password;
+
+  /// 服务端版本族；旧存档缺省为 Java 版。
+  final ServerEdition edition;
+
+  /// 基岩版游戏端口（UDP / RakNet 状态探测），默认 19132。
+  final int bedrockPort;
 
   /// SSH（SFTP / 终端）可选配置，纯 RCON 用户可留空。
   final bool sshEnabled;
@@ -31,12 +46,16 @@ class ServerConfig {
     required this.host,
     required this.port,
     required this.password,
+    this.edition = ServerEdition.java,
+    this.bedrockPort = 19132,
     this.sshEnabled = false,
     this.sshPort = 22,
     this.sshUser = '',
     this.sshPassword = '',
     this.isDemo = false,
   });
+
+  bool get isBedrock => edition == ServerEdition.bedrock;
 
   /// 是否具备模组/终端功能所需的 SSH 配置。
   bool get hasSsh => sshEnabled && sshUser.isNotEmpty;
@@ -47,6 +66,8 @@ class ServerConfig {
         'host': host,
         'port': port,
         'password': password,
+        'edition': edition.name,
+        'bedrockPort': bedrockPort,
         'sshEnabled': sshEnabled,
         'sshPort': sshPort,
         'sshUser': sshUser,
@@ -54,13 +75,16 @@ class ServerConfig {
         'isDemo': isDemo,
       };
 
-  /// 从旧版本存档反序列化时，SSH 字段可能不存在，全部给默认值以兼容升级。
+  /// 从旧版本存档反序列化时，SSH / edition 字段可能不存在，全部给默认值以兼容升级。
   factory ServerConfig.fromJson(Map<String, dynamic> json) => ServerConfig(
         id: json['id'],
         name: json['name'],
         host: json['host'],
         port: json['port'],
         password: json['password'],
+        edition: ServerEdition.values.asNameMap()[json['edition']] ??
+            ServerEdition.java,
+        bedrockPort: json['bedrockPort'] ?? 19132,
         sshEnabled: json['sshEnabled'] ?? false,
         sshPort: json['sshPort'] ?? 22,
         sshUser: json['sshUser'] ?? '',

@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import '../core/utils/bedrock_ping.dart';
 import '../core/utils/rcon_client.dart';
 import 'server_provider.dart';
 
@@ -31,6 +32,29 @@ class RconProvider extends ChangeNotifier {
   /// 复用连接查询服务器状态。
   Future<ServerStatus> checkStatus(ServerConfig server) async {
     final stopwatch = Stopwatch()..start();
+    // 基岩版：状态走 UDP 19132（BDS 无内置 RCON），只有已连上 RCON 桥时才补玩家名
+    if (server.isBedrock) {
+      final ping = await BedrockPing.ping(server.host, port: server.bedrockPort);
+      if (!ping.online) {
+        return ServerStatus(online: false, latencyMs: ping.latencyMs);
+      }
+      String? playerInfo;
+      final client = _clients[server.id];
+      if (client != null && client.isConnected) {
+        try {
+          playerInfo = await client.executeCommand('list');
+        } catch (_) {
+          playerInfo = null;
+        }
+      }
+      return ServerStatus(
+        online: true,
+        latencyMs: ping.latencyMs,
+        playerInfo:
+            playerInfo ?? '${ping.playerCount} 名玩家在线（最大 ${ping.maxPlayers}）',
+        tps: null,
+      );
+    }
     try {
       final client = await getClient(server);
       // 并行查询在线列表与 TPS（RCON 通过 requestId 区分响应）

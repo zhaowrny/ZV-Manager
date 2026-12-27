@@ -50,16 +50,25 @@ ZV Manager 是一款轻量、安全的 Minecraft 服务器远程管理工具。�
 | 启动器拉起 | 一键跳转系统桌面（适配大众安卓启动器） | ✅ v2.4 新增 |
 | 性能 | 壁纸图层重绘隔离 + 滚动列表预渲染缓存 | ✅ v2.4 新增 |
 | 本地音乐 | 扫描本机音频、搜索、播放/暂停/上下曲、进度拖动、列表/单曲/随机循环（系统 MediaPlayer，零第三方依赖） | ✅ v2.5 新增 |
+| 基岩版管理 | Java / 基岩版双版本族：基岩版 UDP 19132 状态探测、RCON 桥命令执行、allowlist 等命令自动适配、玩家列表兼容 | ✅ v3.0 新增 |
+
+### 基岩版使用说明
+
+添加服务器时选择「基岩版」，并选择「基岩版（BDS / PocketMine）」快速模板：
+
+- **在线状态**：通过 UDP 19132（RakNet Unconnected Ping）探测，可显示在线人数、最大人数、版本与延迟；无需 RCON 即可看状态。
+- **远程命令 / 玩家管理**：官方 Bedrock Dedicated Server **不内置 RCON**，需在服务端开启 RCON 桥（如 PocketMine-MP 的 RCON，或 bedrock-rcon 类插件），再填写 RCON 桥端口与密码（常见 19130 / 25575）。
+- **命令差异**：`whitelist` 自动转为 `allowlist`，`list uuids` 自动转为 `list`；基岩版 `list` 不返回 UUID，玩家列表仅显示昵称。
 
 ## 技术栈
 
 | 项目 | 说明 |
 |------|------|
-| **版本** | 2.8.0 |
+| **版本** | 3.0.0 |
 | **框架** | Flutter 3.x |
 | **语言** | Dart 3.x |
 | **目标平台** | Android 7.0+（平板 / 横屏适配） |
-| **通信协议** | RCON (Minecraft 远程控制协议) + SSH/SFTP (dartssh2) |
+| **通信协议** | RCON + RakNet UDP 19132（基岩版状态）+ SSH/SFTP (dartssh2) |
 | **本地存储** | Shared Preferences + Flutter Secure Storage + SQLite (依赖索引) |
 | **状态管理** | Provider |
 | **主题** | Material 3 + ZL2 风格组件库（`core/widgets/z_widgets.dart`）+ 5 套主题配色 |
@@ -169,8 +178,21 @@ lib/
 |------|------|
 | `android/` `web/` | 各平台工程 |
 | `assets/` | 图片 / 图标资源 |
-| `docs/` | 用户守则等文档 |
+| `docs/` | 用户守则、更新日志、迭代清单、打包者说明 |
 | `test/` | 单元测试 |
 | `third_party/dartssh2/` | 本地 dartssh2 副本（pubspec 以 path 依赖引入） |
+
+---
+
+## 持续迭代与打包交付
+
+| 文件 | 用途 |
+|------|------|
+| `docs/CHANGELOG.md` | 更新日志：每次增量改动的版本、内容、影响文件、验证状态 |
+| `docs/ROADMAP.md` | 迭代清单：候选改进与已知限制，想到即记 |
+| `docs/BUILD_GUIDE.md` | 给打包者的环境要求与构建命令 |
+| `scripts/package_source.sh` | 一键源码打包：`./scripts/package_source.sh [标签] [输出目录]` |
+
+每次迭代后运行打包脚本，自动读取 `pubspec.yaml` 版本、排除缓存目录并校验包内无旧 API 残留，产出可直接发给打包者的源码压缩包。
 
 ---

@@ -23,6 +23,8 @@ class _ServerFormDialogState extends State<ServerFormDialog> {
   late TextEditingController _hostCtrl;
   late TextEditingController _portCtrl;
   late TextEditingController _passCtrl;
+  late TextEditingController _bedrockPortCtrl;
+  ServerEdition _edition = ServerEdition.java;
   bool _obscurePassword = true;
   // SSH 可选配置（模组管理 / 终端需要）
   bool _sshEnabled = false;
@@ -41,6 +43,9 @@ class _ServerFormDialogState extends State<ServerFormDialog> {
     _hostCtrl = TextEditingController(text: s?.host ?? '');
     _portCtrl = TextEditingController(text: s?.port.toString() ?? '25575');
     _passCtrl = TextEditingController(text: s?.password ?? '');
+    _edition = s?.edition ?? ServerEdition.java;
+    _bedrockPortCtrl =
+        TextEditingController(text: (s?.bedrockPort ?? 19132).toString());
     _sshEnabled = s?.sshEnabled ?? false;
     _sshPortCtrl = TextEditingController(text: s?.sshPort.toString() ?? '22');
     _sshUserCtrl = TextEditingController(text: s?.sshUser ?? '');
@@ -53,6 +58,7 @@ class _ServerFormDialogState extends State<ServerFormDialog> {
     _hostCtrl.dispose();
     _portCtrl.dispose();
     _passCtrl.dispose();
+    _bedrockPortCtrl.dispose();
     _sshPortCtrl.dispose();
     _sshUserCtrl.dispose();
     _sshPasswordCtrl.dispose();
@@ -85,6 +91,11 @@ class _ServerFormDialogState extends State<ServerFormDialog> {
         case 1: // 面板服常见 RCON
           _portCtrl.text = '25575';
           _sshPortCtrl.text = '22';
+          break;
+        case 2: // 基岩版：RCON 桥 + UDP 状态探测
+          _edition = ServerEdition.bedrock;
+          _portCtrl.text = '19130';
+          _bedrockPortCtrl.text = '19132';
           break;
       }
     });
@@ -123,6 +134,13 @@ class _ServerFormDialogState extends State<ServerFormDialog> {
                       subtitle: S.t('填充常用 RCON 端口 25575'),
                       onTap: () => Navigator.pop(ctx, 1),
                     ),
+                    ZDivider(style: st),
+                    ZSheetRow(
+                      icon: Icons.view_in_ar_outlined,
+                      title: S.t('基岩版（BDS / PocketMine）'),
+                      subtitle: S.t('RCON 桥 19130 + UDP 状态端口 19132'),
+                      onTap: () => Navigator.pop(ctx, 2),
+                    ),
                   ],
                 ),
               ],
@@ -146,6 +164,8 @@ class _ServerFormDialogState extends State<ServerFormDialog> {
       host: _hostCtrl.text.trim(),
       port: int.parse(_portCtrl.text.trim()),
       password: _passCtrl.text,
+      edition: _edition,
+      bedrockPort: int.tryParse(_bedrockPortCtrl.text.trim()) ?? 19132,
       sshEnabled: _sshEnabled,
       sshPort: int.tryParse(_sshPortCtrl.text.trim()) ?? 22,
       sshUser: _sshUserCtrl.text.trim(),
@@ -180,6 +200,26 @@ class _ServerFormDialogState extends State<ServerFormDialog> {
                     ),
                   ),
                 ),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: SegmentedButton<ServerEdition>(
+                  segments: [
+                    ButtonSegment(
+                      value: ServerEdition.java,
+                      label: T('Java 版'),
+                      icon: const Icon(Icons.widgets_outlined, size: 18),
+                    ),
+                    ButtonSegment(
+                      value: ServerEdition.bedrock,
+                      label: T('基岩版'),
+                      icon: const Icon(Icons.view_in_ar_outlined, size: 18),
+                    ),
+                  ],
+                  selected: {_edition},
+                  onSelectionChanged: (s) =>
+                      setState(() => _edition = s.first),
+                ),
+              ),
               TextFormField(
                 controller: _nameCtrl,
                 decoration: InputDecoration(
@@ -199,7 +239,13 @@ class _ServerFormDialogState extends State<ServerFormDialog> {
               TextFormField(
                 controller: _portCtrl,
                 decoration: InputDecoration(
-                    labelText: S.t('RCON 端口'), hintText: S.t('默认 25575')),
+                  labelText: _edition == ServerEdition.bedrock
+                      ? S.t('RCON 桥端口')
+                      : S.t('RCON 端口'),
+                  hintText: _edition == ServerEdition.bedrock
+                      ? S.t('默认 19130，PocketMine 常用 25575')
+                      : S.t('默认 25575'),
+                ),
                 keyboardType: TextInputType.number,
                 validator: _validatePort,
                 textInputAction: TextInputAction.next,
@@ -209,7 +255,9 @@ class _ServerFormDialogState extends State<ServerFormDialog> {
                 controller: _passCtrl,
                 obscureText: _obscurePassword,
                 decoration: InputDecoration(
-                  labelText: S.t('RCON 密码'),
+                  labelText: _edition == ServerEdition.bedrock
+                      ? S.t('RCON 桥密码')
+                      : S.t('RCON 密码'),
                   suffixIcon: IconButton(
                     icon: Icon(_obscurePassword
                         ? Icons.visibility_off_outlined
@@ -222,6 +270,28 @@ class _ServerFormDialogState extends State<ServerFormDialog> {
                 textInputAction: TextInputAction.done,
                 onFieldSubmitted: (_) => _submit(),
               ),
+              if (_edition == ServerEdition.bedrock) ...[
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _bedrockPortCtrl,
+                  decoration: InputDecoration(
+                    labelText: S.t('基岩游戏端口（UDP）'),
+                    hintText: S.t('默认 19132，用于在线状态探测'),
+                  ),
+                  keyboardType: TextInputType.number,
+                  validator: _validatePort,
+                  textInputAction: TextInputAction.next,
+                ),
+                const SizedBox(height: 8),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: Text(
+                    S.t('官方 BDS 不内置 RCON：在线状态通过 UDP 19132 探测；'
+                        '远程命令需服务端安装 RCON 桥插件（如 PocketMine-MP 或 bedrock-rcon）。'),
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ),
+              ],
               const SizedBox(height: 8),
               ZPanel(
                 style: st,

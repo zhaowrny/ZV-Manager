@@ -30,6 +30,7 @@ class ServerCard extends StatelessWidget {
   final int? maxPlayers;
   final int? latencyMs;
   final double? tps;
+  final bool isBedrock;
 
   final VoidCallback onTap;
   final VoidCallback onEdit;
@@ -48,6 +49,7 @@ class ServerCard extends StatelessWidget {
     this.maxPlayers,
     this.latencyMs,
     this.tps,
+    this.isBedrock = false,
   });
 
   /// TPS 分档着色：≥16 流畅，≥10 偏低，否则卡顿。
@@ -175,15 +177,29 @@ class ServerCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontSize: 15.5,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: -0.2,
-                ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: Text(
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.2,
+                      ),
+                    ),
+                  ),
+                  if (isBedrock) ...[
+                    const SizedBox(width: 6),
+                    ZBadge(
+                      label: '基岩',
+                      color: const Color(0xFF38BDF8),
+                    ),
+                  ],
+                ],
               ),
               const SizedBox(height: 5),
               Row(

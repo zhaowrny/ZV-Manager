@@ -9,7 +9,12 @@ import '../../core/l10n/strings.dart';
 /// 玩家管理页：展示当前在线玩家的完整列表（含 UUID）。
 class PlayerListPage extends StatefulWidget {
   final RconClient rconClient;
-  const PlayerListPage({super.key, required this.rconClient});
+  final bool isBedrock;
+  const PlayerListPage({
+    super.key,
+    required this.rconClient,
+    this.isBedrock = false,
+  });
 
   @override
   State<PlayerListPage> createState() => _PlayerListPageState();
@@ -26,7 +31,7 @@ class _PlayerListPageState extends State<PlayerListPage> {
   @override
   void initState() {
     super.initState();
-    _service = PlayerService(widget.rconClient);
+    _service = PlayerService(widget.rconClient, isBedrock: widget.isBedrock);
     _load();
   }
 

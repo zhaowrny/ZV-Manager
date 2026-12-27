@@ -241,11 +241,29 @@ class _ModListPageState extends State<ModListPage>
   }
 
   Future<void> _upload(BuildContext context, ModProvider mod) async {
-    final picked = await FilePicker.pickFile(
-      type: FileType.custom,
-      allowedExtensions: ['jar'],
-    );
-    final jarPath = picked?.path;
+    FilePickerResult? result;
+    try {
+      result = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['jar'],
+      );
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(S.f('选择文件失败：{0}', [e.toString()]))),
+        );
+      }
+      return;
+    }
+    if (result == null || result.files.isEmpty) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(S.t('未选择 jar 文件'))),
+        );
+      }
+      return;
+    }
+    final jarPath = result.files.single.path;
     if (jarPath == null) return;
     try {
       await mod.uploadJar(jarPath);

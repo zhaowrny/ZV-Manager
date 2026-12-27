@@ -19,7 +19,8 @@ class PlayerInfo {
 /// 无需额外的 Server 插件。
 class PlayerService {
   final RconClient _rcon;
-  PlayerService(this._rcon);
+  final bool isBedrock;
+  PlayerService(this._rcon, {this.isBedrock = false});
 
   /// 获取在线玩家列表。
   ///
@@ -30,6 +31,7 @@ class PlayerService {
   /// 因此解析策略是：以**最后一个冒号**（兼容全角）为界取玩家段，
   /// 再用正则按 `名字(uuid)` 逐项提取，解析不出的条目直接跳过而非整体失败。
   Future<List<PlayerInfo>> getOnlinePlayers() async {
+    if (isBedrock) return _getBedrockPlayers();
     final response = await _rcon.executeCommand('list uuids');
     if (response == null) return [];
     final cleaned = stripMinecraftCodes(response);
@@ -50,6 +52,23 @@ class PlayerService {
         uuid: match.group(2)!.trim(),
       );
     }).whereType<PlayerInfo>().toList();
+  }
+
+  /// 基岩版 `list` 只返回玩家名，不含 UUID：
+  /// `There are 2 of a max of 20 players online: Steve, Alex`
+  Future<List<PlayerInfo>> _getBedrockPlayers() async {
+    final response = await _rcon.executeCommand('list');
+    if (response == null) return [];
+    final cleaned = stripMinecraftCodes(response);
+    if (!cleaned.contains(RegExp(r'[:：]'))) return [];
+    final section = cleaned.split(RegExp(r'[:：]')).last.trim();
+    if (section.isEmpty) return [];
+    return section
+        .split(RegExp(r'[,，]'))
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .map((name) => PlayerInfo(name: name, uuid: ''))
+        .toList();
   }
 
   /// 给予管理员权限（需执行者本身有 op 权限）。

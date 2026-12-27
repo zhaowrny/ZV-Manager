@@ -86,7 +86,10 @@ class _ServerListPageState extends State<ServerListPage> {
       if (!mounted) return;
       Navigator.push(
         context,
-        MaterialPageRoute(builder: (_) => ConsolePage(rconClient: existing)),
+        MaterialPageRoute(
+          builder: (_) =>
+              ConsolePage(rconClient: existing, isBedrock: server.isBedrock),
+        ),
       );
       return;
     }
@@ -129,7 +132,9 @@ class _ServerListPageState extends State<ServerListPage> {
       Navigator.push(
         context,
         MaterialPageRoute(
-            builder: (_) => ConsolePage(rconClient: enteredClient)),
+          builder: (_) =>
+              ConsolePage(rconClient: enteredClient, isBedrock: server.isBedrock),
+        ),
       );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -233,6 +238,7 @@ class _ServerListPageState extends State<ServerListPage> {
                         playerCount: status?.playerCount,
                         latencyMs: status?.latencyMs,
                         tps: status?.tps,
+                        isBedrock: server.isBedrock,
                         onTap: () => _openConsole(server),
                         onEdit: () => _editServer(server),
                         onDelete: () => _deleteServer(server),

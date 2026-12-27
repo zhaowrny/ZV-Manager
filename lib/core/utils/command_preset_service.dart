@@ -20,7 +20,8 @@ class QuickCommandPreset {
 
 /// 快速命令预设的持久化存储（基于 SharedPreferences）。
 class CommandPresetService {
-  static const _key = 'mc_quick_commands_v1';
+  static const String key = 'mc_quick_commands_v1';
+  static const _key = key;
 
   /// 默认预设，首次使用或清空后恢复。
   static List<QuickCommandPreset> get defaultPresets => <QuickCommandPreset>[

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../core/utils/bedrock_commands.dart';
 import '../../core/utils/command_preset_service.dart';
 import '../../core/utils/rcon_client.dart';
 import '../../core/l10n/strings.dart';
@@ -17,7 +18,15 @@ class ConsolePage extends StatefulWidget {
   /// 可选的 AppBar bottom（如「控制台 / 终端」切换条）。
   final PreferredSizeWidget? bottom;
 
-  const ConsolePage({super.key, required this.rconClient, this.bottom});
+  /// 是否为基岩版服务端：切换快捷指令、Tab 补全与命令适配。
+  final bool isBedrock;
+
+  const ConsolePage({
+    super.key,
+    required this.rconClient,
+    this.bottom,
+    this.isBedrock = false,
+  });
 
   @override
   State<ConsolePage> createState() => _ConsolePageState();
@@ -38,8 +47,8 @@ class _ConsolePageState extends State<ConsolePage> {
   static const _maxLines = 500;
   List<QuickCommandPreset> _presets = [];
 
-  /// Tab 补全候选：常用服务端命令
-  static const _commands = [
+  /// Tab 补全候选：Java 版常用服务端命令
+  static const _javaCommands = [
     'help',
     'list',
     'stop',
@@ -76,8 +85,13 @@ class _ConsolePageState extends State<ConsolePage> {
     _loadPresets();
   }
 
+  List<String> get _commands =>
+      widget.isBedrock ? BedrockCommands.completions : _javaCommands;
+
   Future<void> _loadPresets() async {
-    final presets = await CommandPresetService.load();
+    final presets = widget.isBedrock
+        ? await BedrockCommands.loadPresets()
+        : await CommandPresetService.load();
     if (mounted) setState(() => _presets = presets);
   }
 
@@ -115,7 +129,11 @@ class _ConsolePageState extends State<ConsolePage> {
     await _sendCommand(cmd);
   }
 
-  Future<void> _sendCommand(String cmd) async {
+  Future<void> _sendCommand(String rawCmd) async {
+    final cmd = widget.isBedrock ? BedrockCommands.adapt(rawCmd) : rawCmd.trim();
+    if (cmd != rawCmd.trim()) {
+      debugPrint('基岩版命令适配: ${rawCmd.trim()} -> $cmd');
+    }
     // 去重：连续执行同一条命令时不重复记入历史
     if (_history.isEmpty || _history.last != cmd) _history.add(cmd);
     _historyIndex = _history.length;
