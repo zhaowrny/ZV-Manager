@@ -28,8 +28,9 @@ void main() {
       expect(find.text('生存服'), findsOneWidget);
       expect(find.text('play.example.cn:25575'), findsOneWidget);
       // 服务器未下发 max like，展示「18 人」
-      expect(find.textContaining('18'), findsWidgets);
-      expect(find.text('TPS 19.8'), findsOneWidget);
+      expect(find.text('18'), findsOneWidget);
+      expect(find.text('TPS'), findsOneWidget);
+      expect(find.text('19.8'), findsOneWidget);
       // 在线态把状态与延迟合并在同一个徽章里展示
       expect(find.text('在线 · 42ms'), findsOneWidget);
       expect(tester.takeException(), isNull);
@@ -49,7 +50,7 @@ void main() {
       ));
 
       expect(find.text('离线'), findsOneWidget);
-      expect(find.text('无法连接'), findsOneWidget);
+      expect(find.text('无法连接 · 点击重试'), findsOneWidget);
       expect(find.textContaining('TPS'), findsNothing);
     });
 
