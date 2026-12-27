@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/l10n/strings.dart';
@@ -164,7 +164,7 @@ class _AiPageState extends State<AiPage> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(Icons.smart_toy_outlined,
-                              size: 56, color: scheme.primary.withOpacity(0.6)),
+                              size: 56, color: scheme.primary.withValues(alpha: 0.6)),
                           const SizedBox(height: 16),
                           Text(
                             S.t('服务器管理助手'),

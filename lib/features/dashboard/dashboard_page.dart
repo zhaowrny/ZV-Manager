@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../../providers/wallpaper_provider.dart';
 import '../../app.dart' show navigatorKey;
@@ -198,7 +198,7 @@ class _DashboardPageState extends State<DashboardPage> {
                 child: ListView(
                   physics: const AlwaysScrollableScrollPhysics(),
                   // 性能：预渲染一屏内容，减少快速滚动时的空白帧
-                  cacheExtent: 600,
+                  scrollCacheExtent: const ScrollCacheExtent.pixels(600),
                   padding: const EdgeInsets.fromLTRB(16, 6, 16, 96),
                   children: [
                     // ---------- 当前服务器 ----------
@@ -333,7 +333,7 @@ class _DashboardPageState extends State<DashboardPage> {
       width: 34,
       height: 34,
       decoration: BoxDecoration(
-        color: color.withOpacity(0.16),
+        color: color.withValues(alpha: 0.16),
         borderRadius: BorderRadius.circular(11),
       ),
       child: Icon(icon, size: 18, color: color),
@@ -354,7 +354,7 @@ class _DashboardPageState extends State<DashboardPage> {
         height: 34,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: dotColor.withOpacity(0.16),
+          color: dotColor.withValues(alpha: 0.16),
         ),
         child: Icon(Icons.dns_rounded, size: 17, color: dotColor),
       ),
@@ -404,7 +404,7 @@ class _DashboardPageState extends State<DashboardPage> {
               Container(
                 padding: const EdgeInsets.all(6),
                 decoration: BoxDecoration(
-                  color: color.withOpacity(0.16),
+                  color: color.withValues(alpha: 0.16),
                   borderRadius: BorderRadius.circular(9),
                 ),
                 child: Icon(icon, color: color, size: 15),
@@ -469,7 +469,7 @@ class _CurrentServerPanel extends StatelessWidget {
               width: 44,
               height: 44,
               decoration: BoxDecoration(
-                color: color.withOpacity(0.16),
+                color: color.withValues(alpha: 0.16),
                 borderRadius: BorderRadius.circular(14),
               ),
               child: Icon(Icons.dns_rounded, color: color, size: 22),
@@ -545,7 +545,7 @@ class _EmptyDashboard extends StatelessWidget {
               width: 84,
               height: 84,
               decoration: BoxDecoration(
-                color: kZAccent.withOpacity(0.12),
+                color: kZAccent.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(26),
               ),
               child: Icon(Icons.dns_rounded, size: 38, color: kZAccent),

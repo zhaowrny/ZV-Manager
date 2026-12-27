@@ -1,6 +1,6 @@
 import 'package:file_picker/file_picker.dart';
 import '../../providers/wallpaper_provider.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../dashboard/server_picker_bar.dart';
@@ -215,7 +215,7 @@ class _ModListPageState extends State<ModListPage>
         width: 34,
         height: 34,
         decoration: BoxDecoration(
-          color: const Color(0xFFAB47BC).withOpacity(0.16),
+          color: const Color(0xFFAB47BC).withValues(alpha: 0.16),
           borderRadius: BorderRadius.circular(11),
         ),
         child: const Icon(Icons.extension_rounded,

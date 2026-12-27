@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../core/theme/app_theme.dart';
 
@@ -14,7 +14,7 @@ class ThemeProvider extends ChangeNotifier {
 
   AppThemeMode _themeMode = AppThemeMode.system;
   AppThemeColor _themeColor = AppThemeColor.zl2Green;
-  int _customSeed = AppThemeColor.zl2Green.seed.value;
+  int _customSeed = AppThemeColor.zl2Green.seed.toARGB32();
 
   AppThemeMode get themeMode => _themeMode;
   AppThemeColor get themeColor => _themeColor;
@@ -46,7 +46,7 @@ class ThemeProvider extends ChangeNotifier {
       orElse: () => AppThemeColor.zl2Green,
     );
     _customSeed =
-        prefs.getInt(_keyCustomSeed) ?? AppThemeColor.zl2Green.seed.value;
+        prefs.getInt(_keyCustomSeed) ?? AppThemeColor.zl2Green.seed.toARGB32();
     notifyListeners();
   }
 
@@ -70,11 +70,11 @@ class ThemeProvider extends ChangeNotifier {
 
   /// 设置自定义种子色，并自动切到「自定义」配色。
   Future<void> setCustomSeed(Color seed) async {
-    _customSeed = seed.value;
+    _customSeed = seed.toARGB32();
     _themeColor = AppThemeColor.custom;
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setInt(_keyCustomSeed, seed.value);
+    await prefs.setInt(_keyCustomSeed, seed.toARGB32());
     await prefs.setString(_keyColor, AppThemeColor.custom.name);
   }
 

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../../providers/wallpaper_provider.dart';
 import 'package:xterm2/core.dart';
@@ -184,7 +184,7 @@ class _TerminalPageState extends State<TerminalPage>
     return Container(
       decoration: BoxDecoration(
         color:
-            Theme.of(context).colorScheme.surfaceContainerHigh.withOpacity(0.5),
+            Theme.of(context).colorScheme.surfaceContainerHigh.withValues(alpha: 0.5),
         border: Border(
           top: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
         ),

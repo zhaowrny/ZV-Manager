@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/l10n/strings.dart';
@@ -181,7 +181,7 @@ class _MusicPageState extends State<MusicPage> {
         return ListTile(
           leading: CircleAvatar(
             backgroundColor: current
-                ? kZAccent.withOpacity(0.18)
+                ? kZAccent.withValues(alpha: 0.18)
                 : Theme.of(context).colorScheme.surfaceContainerHighest,
             child: Icon(
               current ? Icons.equalizer : Icons.music_note,
@@ -241,7 +241,7 @@ class _MusicPageState extends State<MusicPage> {
         border: Border.all(color: st.borderColor),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.10),
+            color: Colors.black.withValues(alpha: 0.10),
             blurRadius: 16,
             offset: const Offset(0, 6),
           ),

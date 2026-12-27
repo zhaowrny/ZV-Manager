@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../mod_manager/mod_provider.dart';
 import '../../core/l10n/strings.dart';
 import '../../core/widgets/z_widgets.dart';

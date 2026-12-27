@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:video_player/video_player.dart';
 
 import '../utils/background_service.dart';
@@ -315,7 +315,7 @@ class BackgroundWidgetState extends State<BackgroundWidget>
 
         if (showingVideo)
           IgnorePointer(
-              child: ColoredBox(color: Colors.black.withOpacity(0.3))),
+              child: ColoredBox(color: Colors.black.withValues(alpha: 0.3))),
 
         _wrapWithTransparentTheme(widget.child),
       ],

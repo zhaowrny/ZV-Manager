@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../core/l10n/strings.dart';
 import '../../core/widgets/z_widgets.dart';
 
@@ -90,8 +90,8 @@ class ServerCard extends StatelessWidget {
     final statusColor = _statusColor;
 
     final borderColor = online
-        ? kZAccent.withOpacity(0.48)
-        : scheme.outlineVariant.withOpacity(0.7);
+        ? kZAccent.withValues(alpha: 0.48)
+        : scheme.outlineVariant.withValues(alpha: 0.7);
 
     return Semantics(
       button: true,
@@ -108,7 +108,7 @@ class ServerCard extends StatelessWidget {
             boxShadow: online
                 ? [
                     BoxShadow(
-                      color: kZAccent.withOpacity(0.10),
+                      color: kZAccent.withValues(alpha: 0.10),
                       blurRadius: 18,
                       offset: const Offset(0, 4),
                     ),
@@ -126,7 +126,7 @@ class ServerCard extends StatelessWidget {
                   right: 0,
                   child: Container(
                     height: 3,
-                    color: statusColor.withOpacity(online ? 0.9 : 0.55),
+                    color: statusColor.withValues(alpha: online ? 0.9 : 0.55),
                   ),
                 ),
                 InkWell(
@@ -165,9 +165,9 @@ class ServerCard extends StatelessWidget {
           width: 42,
           height: 42,
           decoration: BoxDecoration(
-            color: statusColor.withOpacity(0.13),
+            color: statusColor.withValues(alpha: 0.13),
             borderRadius: BorderRadius.circular(13),
-            border: Border.all(color: statusColor.withOpacity(0.20)),
+            border: Border.all(color: statusColor.withValues(alpha: 0.20)),
           ),
           child: Icon(Icons.dns_rounded, size: 21, color: statusColor),
         ),
@@ -365,7 +365,7 @@ class ServerCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.08),
+        color: color.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(10),
       ),
       child: Row(
@@ -440,7 +440,7 @@ class _StatusDotState extends State<_StatusDot>
             color: widget.color,
             boxShadow: [
               BoxShadow(
-                color: widget.color.withOpacity(glow),
+                color: widget.color.withValues(alpha: glow),
                 blurRadius: 8,
                 spreadRadius: 2,
               ),
@@ -471,7 +471,7 @@ class _MetricTile extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 8),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.07),
+        color: color.withValues(alpha: 0.07),
         borderRadius: BorderRadius.circular(10),
       ),
       child: Column(
@@ -489,7 +489,7 @@ class _MetricTile extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 10.5,
-                    color: color.withOpacity(0.85),
+                    color: color.withValues(alpha: 0.85),
                     fontWeight: FontWeight.w600,
                   ),
                 ),

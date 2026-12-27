@@ -1,6 +1,6 @@
 import 'dart:ui' show ImageFilter;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
@@ -40,7 +40,7 @@ const double kZRadius = 18.0;
 /// 分组面板的着色与文字色工具。
 ///
 /// 把「有壁纸 / 无壁纸」两套配色集中在这里，避免每个页面各写一遍
-/// `Colors.black.withOpacity(0.45)` 之类的魔数。
+/// `Colors.black.withValues(alpha: 0.45)` 之类的魔数。
 class ZStyle {
   final bool hasWallpaper;
   final ColorScheme scheme;
@@ -59,11 +59,11 @@ class ZStyle {
   Color get panelColor {
     if (kZGlass) {
       return hasWallpaper
-          ? Colors.black.withOpacity(0.30)
-          : scheme.surface.withOpacity(0.55);
+          ? Colors.black.withValues(alpha: 0.30)
+          : scheme.surface.withValues(alpha: 0.55);
     }
     return hasWallpaper
-        ? Colors.black.withOpacity(0.45)
+        ? Colors.black.withValues(alpha: 0.45)
         : scheme.surfaceContainerLow;
   }
 
@@ -72,20 +72,20 @@ class ZStyle {
 
   /// 次要说明文字色。
   Color get subColor =>
-      hasWallpaper ? Colors.white.withOpacity(0.62) : scheme.onSurfaceVariant;
+      hasWallpaper ? Colors.white.withValues(alpha: 0.62) : scheme.onSurfaceVariant;
 
   /// 分隔线色。
   Color get dividerColor =>
-      hasWallpaper ? Colors.white.withOpacity(0.10) : scheme.outlineVariant;
+      hasWallpaper ? Colors.white.withValues(alpha: 0.10) : scheme.outlineVariant;
 
   /// 面板描边色：液态玻璃下是一圈高光边，普通模式仅用于在壁纸上勾出边界。
   Color get borderColor {
     if (kZGlass) {
       return hasWallpaper
-          ? Colors.white.withOpacity(0.34)
-          : Colors.white.withOpacity(0.65);
+          ? Colors.white.withValues(alpha: 0.34)
+          : Colors.white.withValues(alpha: 0.65);
     }
-    return Colors.white.withOpacity(0.08);
+    return Colors.white.withValues(alpha: 0.08);
   }
 }
 
@@ -125,7 +125,7 @@ class ZPanel extends StatelessWidget {
         borderRadius: radius,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.12),
+            color: Colors.black.withValues(alpha: 0.12),
             blurRadius: 22,
             offset: const Offset(0, 10),
           ),
@@ -288,8 +288,8 @@ class ZSwitch extends StatelessWidget {
     final thumb = trackH - 6.0;
     final offTrack =
         (borderColor ?? Theme.of(context).colorScheme.outlineVariant)
-            .withOpacity(0.32);
-    final onTrack = enabled ? kZAccent : kZAccent.withOpacity(0.4);
+            .withValues(alpha: 0.32);
+    final onTrack = enabled ? kZAccent : kZAccent.withValues(alpha: 0.4);
 
     return GestureDetector(
       onTap: enabled ? () => onChanged(!value) : null,
@@ -314,7 +314,7 @@ class ZSwitch extends StatelessWidget {
               color: Colors.white,
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.18),
+                  color: Colors.black.withValues(alpha: 0.18),
                   blurRadius: 2,
                   offset: const Offset(0, 1),
                 ),
@@ -351,8 +351,8 @@ class ZCheck extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dim = (borderColor ?? Theme.of(context).colorScheme.outlineVariant)
-        .withOpacity(0.55);
-    final accent = enabled ? kZAccent : kZAccent.withOpacity(0.4);
+        .withValues(alpha: 0.55);
+    final accent = enabled ? kZAccent : kZAccent.withValues(alpha: 0.4);
     return GestureDetector(
       onTap: enabled && onChanged != null ? () => onChanged!(!value) : null,
       child: AnimatedContainer(
@@ -375,10 +375,10 @@ class ZCheck extends StatelessWidget {
 /// 圆形选择钮组：一组互斥选项，选中项显示绿底白勾，未选中显示图标。
 ///
 /// 用于「亮色 / 暗色 / 跟随系统」这类三选一，也可复用到镜像线路等单选场景。
-class ZSegmentedCircles<T> extends StatelessWidget {
-  final List<ZCircleOption<T>> options;
-  final T value;
-  final ValueChanged<T> onChanged;
+class ZSegmentedCircles<V> extends StatelessWidget {
+  final List<ZCircleOption<V>> options;
+  final V value;
+  final ValueChanged<V> onChanged;
   final Color onSurface;
   final double size;
 
@@ -409,7 +409,7 @@ class ZSegmentedCircles<T> extends StatelessWidget {
                 color: value == o.value ? kZAccent : Colors.transparent,
                 border: Border.all(
                   color:
-                      value == o.value ? kZAccent : onSurface.withOpacity(0.35),
+                      value == o.value ? kZAccent : onSurface.withValues(alpha: 0.35),
                   width: 2,
                 ),
               ),
@@ -418,7 +418,7 @@ class ZSegmentedCircles<T> extends StatelessWidget {
                 size: size * 0.53,
                 color: value == o.value
                     ? Colors.white
-                    : onSurface.withOpacity(0.7),
+                    : onSurface.withValues(alpha: 0.7),
               ),
             ),
           ),
@@ -428,8 +428,8 @@ class ZSegmentedCircles<T> extends StatelessWidget {
 }
 
 /// [ZSegmentedCircles] 的单个选项描述。
-class ZCircleOption<T> {
-  final T value;
+class ZCircleOption<V> {
+  final V value;
   final IconData icon;
   const ZCircleOption({required this.value, required this.icon});
 }
@@ -451,9 +451,9 @@ class ZBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.13),
+        color: color.withValues(alpha: 0.13),
         borderRadius: BorderRadius.circular(20),
-        border: outlined ? Border.all(color: color.withOpacity(0.28)) : null,
+        border: outlined ? Border.all(color: color.withValues(alpha: 0.28)) : null,
       ),
       child: Text(
         label,
@@ -512,7 +512,7 @@ class ZSheetRow extends StatelessWidget {
               width: 38,
               height: 38,
               decoration: BoxDecoration(
-                color: color.withOpacity(0.13),
+                color: color.withValues(alpha: 0.13),
                 borderRadius: BorderRadius.circular(11),
               ),
               child: Icon(icon, size: 20, color: color),
@@ -670,7 +670,7 @@ class ZAppBar extends StatelessWidget implements PreferredSizeWidget {
                   fontSize: 12,
                   height: 1.2,
                   color: hasWallpaper
-                      ? Colors.white.withOpacity(0.72)
+                      ? Colors.white.withValues(alpha: 0.72)
                       : Theme.of(context).hintColor,
                 ),
               ),
@@ -703,11 +703,11 @@ class ZAppBar extends StatelessWidget implements PreferredSizeWidget {
     // 滚动时才有「内容从玻璃下穿过」的质感。顶栏是矩形，圆角传 0。
     if (!kZGlass) return appBar;
     final glassTint = hasWallpaper
-        ? Colors.black.withOpacity(0.24)
-        : Theme.of(context).colorScheme.surface.withOpacity(0.5);
+        ? Colors.black.withValues(alpha: 0.24)
+        : Theme.of(context).colorScheme.surface.withValues(alpha: 0.5);
     final glassEdge = hasWallpaper
-        ? Colors.white.withOpacity(0.34)
-        : Colors.white.withOpacity(0.6);
+        ? Colors.white.withValues(alpha: 0.34)
+        : Colors.white.withValues(alpha: 0.6);
     return ClipRect(
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: kZGlassBlur, sigmaY: kZGlassBlur),

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 enum AppThemeMode { light, dark, system }
 
@@ -49,7 +49,7 @@ class AppTheme {
 
   /// 把中性灰按种子色轻微染色，让 surface 层次跟随当前配色。
   static Color _tint(Color neutral, Color seed, bool isDark) =>
-      Color.alphaBlend(seed.withOpacity(isDark ? 0.07 : 0.05), neutral);
+      Color.alphaBlend(seed.withValues(alpha: isDark ? 0.07 : 0.05), neutral);
 
   static ThemeData _base(Brightness brightness, Color seed) {
     final isDark = brightness == Brightness.dark;
@@ -225,7 +225,7 @@ class AppTheme {
         surfaceTintColor: Colors.transparent,
         // ZL2 风格：选中项用主色绿 + 浅绿圆角胶囊指示器
         indicatorColor:
-            isDark ? scheme.primary.withOpacity(0.22) : scheme.primaryContainer,
+            isDark ? scheme.primary.withValues(alpha: 0.22) : scheme.primaryContainer,
         indicatorShape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.all(Radius.circular(16)),
         ),

@@ -16,8 +16,8 @@ import '../../providers/server_provider.dart';
 /// - SharedPreferences 中的全部偏好设置（主题/语言/玻璃/光晕/监控/镜像等）
 /// - AI 模型选择（不备份 API Key，避免密钥泄露）
 ///
-/// 备份文件存放在应用私有目录（Android: /data/data/<pkg>/files/backups，
-/// iOS: Documents/backups），其他应用无法读取。文件本身不加密，
+/// 备份文件存放在应用私有目录（Android: `/data/data/<pkg>/files/backups`，
+/// iOS: `Documents/backups`），其他应用无法读取。文件本身不加密，
 /// 因此导出分享时需用户自行确认。
 class BackupService {
   static const _format = 'zvmanager-backup';

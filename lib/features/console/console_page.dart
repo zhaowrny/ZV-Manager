@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import '../../core/utils/bedrock_commands.dart';
 import '../../core/utils/command_preset_service.dart';
@@ -243,7 +243,7 @@ class _ConsolePageState extends State<ConsolePage> {
               child: Container(
                 width: double.infinity,
                 decoration: BoxDecoration(
-                  color: scheme.surfaceContainerHigh.withOpacity(0.55),
+                  color: scheme.surfaceContainerHigh.withValues(alpha: 0.55),
                   borderRadius: BorderRadius.circular(kZRadius),
                 ),
                 padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
@@ -314,13 +314,16 @@ class _ConsolePageState extends State<ConsolePage> {
                         focusNode: FocusNode(),
                         onKeyEvent: (event) {
                           if (event is KeyDownEvent) {
-                            if (event.logicalKey == LogicalKeyboardKey.arrowUp)
+                            if (event.logicalKey == LogicalKeyboardKey.arrowUp) {
                               _onHistoryNavigate(true);
+                            }
                             if (event.logicalKey ==
-                                LogicalKeyboardKey.arrowDown)
+                                LogicalKeyboardKey.arrowDown) {
                               _onHistoryNavigate(false);
-                            if (event.logicalKey == LogicalKeyboardKey.tab)
+                            }
+                            if (event.logicalKey == LogicalKeyboardKey.tab) {
                               _onTabPressed();
+                            }
                           }
                         },
                         child: TextField(

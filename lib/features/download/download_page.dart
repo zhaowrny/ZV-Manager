@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../../providers/wallpaper_provider.dart';
 import '../../core/services/modrinth_api.dart';
@@ -214,7 +214,7 @@ class _DownloadPageState extends State<DownloadPage> {
                 width: 34,
                 height: 34,
                 decoration: BoxDecoration(
-                  color: st.scheme.primary.withOpacity(0.14),
+                  color: st.scheme.primary.withValues(alpha: 0.14),
                   borderRadius: BorderRadius.circular(11),
                 ),
                 child: Icon(Icons.extension, size: 18, color: st.scheme.primary),
@@ -227,19 +227,19 @@ class _DownloadPageState extends State<DownloadPage> {
     );
   }
 
-  Widget _dropdown<T>({
-    required T? value,
+  Widget _dropdown<V>({
+    required V? value,
     required Map<String, String> items,
     String? hint,
-    required ValueChanged<T?> onChanged,
+    required ValueChanged<V?> onChanged,
   }) {
     return Expanded(
-      child: DropdownButtonFormField<T>(
-        value: value,
+      child: DropdownButtonFormField<V>(
+        initialValue: value,
         isDense: true,
         decoration: InputDecoration(hintText: hint, border: const OutlineInputBorder(), isDense: true),
         items: items.entries
-            .map((e) => DropdownMenuItem<T>(value: e.key as T, child: Text(e.value, overflow: TextOverflow.ellipsis)))
+            .map((e) => DropdownMenuItem<V>(value: e.key as V, child: Text(e.value, overflow: TextOverflow.ellipsis)))
             .toList(),
         onChanged: onChanged,
       ),

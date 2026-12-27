@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// 播放中呼吸光点：叠在导航图标右上角，提示后台正在播放。
 ///
@@ -38,7 +38,7 @@ class _PlayingDotState extends State<PlayingDot>
             color: widget.color,
             boxShadow: [
               BoxShadow(
-                color: widget.color.withOpacity(glow),
+                color: widget.color.withValues(alpha: glow),
                 blurRadius: 5,
                 spreadRadius: 1.5,
               ),

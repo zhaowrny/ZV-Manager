@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zv_manager/core/utils/update_info.dart';
 import 'package:zv_manager/core/widgets/update_dialog.dart';

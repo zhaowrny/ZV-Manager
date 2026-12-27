@@ -1,6 +1,8 @@
 import 'dart:async';
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_localizations/flutter_localizations.dart'
+    hide GlobalMaterialLocalizations, GlobalCupertinoLocalizations;
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -195,7 +197,7 @@ class ZVManagerAppState extends State<ZVManagerApp> {
                       Positioned.fill(
                         child: Container(
                           // withOpacity 在新版 Flutter 已废弃，统一用 withValues
-                          color: Colors.black.withOpacity(0.6),
+                          color: Colors.black.withValues(alpha: 0.6),
                           child: Center(
                             child: UserAgreementDialog(onAgree: _onAgree),
                           ),
@@ -250,14 +252,14 @@ class GlassBackdrop extends StatelessWidget {
           Positioned(
             top: -140,
             left: -110,
-            child: _blob(seed.withOpacity(dark ? 0.55 : 0.30), 340),
+            child: _blob(seed.withValues(alpha: dark ? 0.55 : 0.30), 340),
           ),
           Positioned(
             bottom: -160,
             right: -120,
             child: _blob(
               Color.lerp(seed, Colors.blue, 0.4)!
-                  .withOpacity(dark ? 0.42 : 0.22),
+                  .withValues(alpha: dark ? 0.42 : 0.22),
               380,
             ),
           ),
@@ -271,7 +273,7 @@ class GlassBackdrop extends StatelessWidget {
         height: size,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          gradient: RadialGradient(colors: [color, color.withOpacity(0)]),
+          gradient: RadialGradient(colors: [color, color.withValues(alpha: 0)]),
         ),
       );
 }
@@ -294,14 +296,14 @@ class GlowOverlay extends StatelessWidget {
           Positioned(
             top: -180,
             right: -140,
-            child: _orb(seed.withOpacity(dark ? 0.22 : 0.16), 420),
+            child: _orb(seed.withValues(alpha: dark ? 0.22 : 0.16), 420),
           ),
           Positioned(
             bottom: -200,
             left: -160,
             child: _orb(
               Color.lerp(seed, Colors.cyan, 0.35)!
-                  .withOpacity(dark ? 0.18 : 0.13),
+                  .withValues(alpha: dark ? 0.18 : 0.13),
               460,
             ),
           ),
@@ -315,7 +317,7 @@ class GlowOverlay extends StatelessWidget {
         height: size,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          gradient: RadialGradient(colors: [color, color.withOpacity(0)]),
+          gradient: RadialGradient(colors: [color, color.withValues(alpha: 0)]),
         ),
       );
 }

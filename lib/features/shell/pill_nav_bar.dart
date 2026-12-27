@@ -1,6 +1,6 @@
 import 'dart:ui' show ImageFilter, lerpDouble;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/widgets/liquid_glass.dart';
 import '../../core/widgets/playing_dot.dart';
@@ -52,13 +52,13 @@ class PillNavBar extends StatelessWidget {
     final Color activeFg;
     final Color idleFg;
     if (hasWallpaper) {
-      pillColor = Colors.black.withOpacity(kZGlass ? 0.30 : 0.38);
-      activeBg = Colors.white.withOpacity(0.20);
+      pillColor = Colors.black.withValues(alpha: kZGlass ? 0.30 : 0.38);
+      activeBg = Colors.white.withValues(alpha: 0.20);
       activeFg = Colors.white;
-      idleFg = Colors.white.withOpacity(0.62);
+      idleFg = Colors.white.withValues(alpha: 0.62);
     } else if (kZGlass) {
-      pillColor = scheme.surface.withOpacity(0.62);
-      activeBg = kZAccent.withOpacity(0.16);
+      pillColor = scheme.surface.withValues(alpha: 0.62);
+      activeBg = kZAccent.withValues(alpha: 0.16);
       activeFg = scheme.onSurface;
       idleFg = scheme.onSurfaceVariant;
     } else {
@@ -113,8 +113,8 @@ class PillNavBar extends StatelessWidget {
                     borderRadius: radius,
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withOpacity(
-                          hasWallpaper ? 0.22 : (isDark ? 0.38 : 0.14),
+                        color: Colors.black.withValues(
+                          alpha: hasWallpaper ? 0.22 : (isDark ? 0.38 : 0.14),
                         ),
                         blurRadius: 18,
                         offset: const Offset(0, 8),
@@ -133,8 +133,8 @@ class PillNavBar extends StatelessWidget {
                               borderRadius: radius,
                               tint: pillColor,
                               edgeColor: hasWallpaper
-                                  ? Colors.white.withOpacity(0.42)
-                                  : Colors.white.withOpacity(0.7),
+                                  ? Colors.white.withValues(alpha: 0.42)
+                                  : Colors.white.withValues(alpha: 0.7),
                               animateSheen: false,
                               child: items,
                             ),

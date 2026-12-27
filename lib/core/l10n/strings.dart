@@ -1,7 +1,7 @@
 // 轻量 i18n：集中式文案翻译表 + Text 包装组件 + 模板插值。
 // 用法：静态文案 Text('取消') → T('取消')；参数文案 S.f('在线 · {0}ms', [ms])。
 // 英文模式下命中映射表返回英文，未收录自动回退中文，不会出现空白文案。
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class S {
   S._();

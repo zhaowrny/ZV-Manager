@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../../providers/wallpaper_provider.dart';
 import '../../core/utils/rcon_client.dart';
@@ -138,10 +138,10 @@ class _TabletRail extends StatelessWidget {
     final hasWallpaper = context.watch<WallpaperProvider>().hasWallpaper;
     // 有壁纸时 Rail 半透明深底配白色内容，与底部胶囊一致保持沉浸感
     final bg = hasWallpaper
-        ? Colors.black.withOpacity(0.28)
+        ? Colors.black.withValues(alpha: 0.28)
         : scheme.surfaceContainerLow;
     final indicator =
-        hasWallpaper ? Colors.white.withOpacity(0.18) : scheme.primaryContainer;
+        hasWallpaper ? Colors.white.withValues(alpha: 0.18) : scheme.primaryContainer;
 
     return NavigationRail(
       backgroundColor: bg,
@@ -157,7 +157,7 @@ class _TabletRail extends StatelessWidget {
       ),
       unselectedIconTheme: IconThemeData(
         color: hasWallpaper
-            ? Colors.white.withOpacity(0.65)
+            ? Colors.white.withValues(alpha: 0.65)
             : scheme.onSurfaceVariant,
       ),
       selectedLabelTextStyle: TextStyle(
@@ -168,7 +168,7 @@ class _TabletRail extends StatelessWidget {
       unselectedLabelTextStyle: TextStyle(
         fontSize: 11.5,
         color: hasWallpaper
-            ? Colors.white.withOpacity(0.65)
+            ? Colors.white.withValues(alpha: 0.65)
             : scheme.onSurfaceVariant,
       ),
       leading: Padding(

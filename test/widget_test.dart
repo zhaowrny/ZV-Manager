@@ -1,6 +1,6 @@
 // 底部悬浮胶囊导航（PillNavBar）的冒烟测试：
 // 渲染 5 个页签、点击切换选中项、动画播完不出现布局异常。
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:zv_manager/core/theme/app_theme.dart';

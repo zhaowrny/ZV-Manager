@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/l10n/strings.dart';
@@ -196,7 +196,7 @@ class _TutorialPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final textColor =
-        style.hasWallpaper ? Colors.white.withOpacity(0.92) : scheme.onSurface;
+        style.hasWallpaper ? Colors.white.withValues(alpha: 0.92) : scheme.onSurface;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
@@ -218,7 +218,7 @@ class _TutorialPanel extends StatelessWidget {
               width: 34,
               height: 34,
               decoration: BoxDecoration(
-                color: kZAccent.withOpacity(0.16),
+                color: kZAccent.withValues(alpha: 0.16),
                 borderRadius: BorderRadius.circular(11),
               ),
               child: Icon(icon, size: 19, color: kZAccent),
@@ -273,7 +273,7 @@ class _TutorialPanel extends StatelessWidget {
                   width: double.infinity,
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: kZAccent.withOpacity(0.10),
+                    color: kZAccent.withValues(alpha: 0.10),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Column(

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../core/utils/background_service.dart';
 
 /// 自定义背景（壁纸）状态。

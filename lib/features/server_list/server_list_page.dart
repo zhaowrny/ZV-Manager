@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../../core/utils/rcon_client.dart';
 import '../../providers/rcon_provider.dart';
@@ -277,9 +277,9 @@ class _EmptyState extends StatelessWidget {
               height: 84,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: scheme.primary.withOpacity(0.08),
+                color: scheme.primary.withValues(alpha: 0.08),
                 border: Border.all(
-                  color: scheme.primary.withOpacity(0.18),
+                  color: scheme.primary.withValues(alpha: 0.18),
                 ),
               ),
               child: Icon(Icons.dns_outlined, size: 36, color: scheme.primary),

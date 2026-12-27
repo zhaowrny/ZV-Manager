@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Apple 风格液态玻璃壳（Liquid Glass）。
 ///
@@ -120,9 +120,9 @@ class _LiquidGlassPainter extends CustomPainter {
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
         colors: [
-          Color.alphaBlend(edge.withOpacity(0.16), tint),
+          Color.alphaBlend(edge.withValues(alpha: 0.16), tint),
           tint,
-          Color.alphaBlend(Colors.black.withOpacity(0.12), tint),
+          Color.alphaBlend(Colors.black.withValues(alpha: 0.12), tint),
         ],
         stops: const [0.0, 0.52, 1.0],
       ).createShader(rect);
@@ -137,9 +137,9 @@ class _LiquidGlassPainter extends CustomPainter {
         begin: Alignment.topCenter,
         end: const Alignment(0, 0.72),
         colors: [
-          edge.withOpacity(0.52),
-          edge.withOpacity(0.14),
-          edge.withOpacity(0),
+          edge.withValues(alpha: 0.52),
+          edge.withValues(alpha: 0.14),
+          edge.withValues(alpha: 0),
         ],
         stops: const [0.0, 0.42, 1.0],
       ).createShader(rect);
@@ -152,10 +152,10 @@ class _LiquidGlassPainter extends CustomPainter {
         begin: const Alignment(-1.1, -1),
         end: const Alignment(0.6, 1),
         colors: [
-          Colors.white.withOpacity(0),
-          Colors.white.withOpacity(0.13),
-          Colors.white.withOpacity(0.03),
-          Colors.white.withOpacity(0),
+          Colors.white.withValues(alpha: 0),
+          Colors.white.withValues(alpha: 0.13),
+          Colors.white.withValues(alpha: 0.03),
+          Colors.white.withValues(alpha: 0),
         ],
         stops: const [0.0, 0.36, 0.58, 1.0],
       ).createShader(rect);
@@ -170,7 +170,7 @@ class _LiquidGlassPainter extends CustomPainter {
           end: Alignment(p + 0.30, 1),
           colors: [
             Colors.transparent,
-            Colors.white.withOpacity(0.24),
+            Colors.white.withValues(alpha: 0.24),
             Colors.transparent,
           ],
         ).createShader(rect);
@@ -186,7 +186,7 @@ class _LiquidGlassPainter extends CustomPainter {
         end: Alignment.bottomRight,
         colors: [
           Colors.transparent,
-          Colors.black.withOpacity(0.18),
+          Colors.black.withValues(alpha: 0.18),
         ],
       ).createShader(rect);
     canvas.drawRRect(rrect.deflate(1.5), inner);
@@ -200,11 +200,11 @@ class _LiquidGlassPainter extends CustomPainter {
       ..strokeWidth = 2.2
       ..shader = SweepGradient(
         colors: [
-          _cyan.withOpacity(0),
-          _cyan.withOpacity(0.85),
-          _cyan.withOpacity(0),
-          _cyan.withOpacity(0.55),
-          _cyan.withOpacity(0),
+          _cyan.withValues(alpha: 0),
+          _cyan.withValues(alpha: 0.85),
+          _cyan.withValues(alpha: 0),
+          _cyan.withValues(alpha: 0.55),
+          _cyan.withValues(alpha: 0),
         ],
         stops: const [0.0, 0.16, 0.40, 0.72, 1.0],
       ).createShader(rect);
@@ -215,11 +215,11 @@ class _LiquidGlassPainter extends CustomPainter {
       ..strokeWidth = 1.8
       ..shader = SweepGradient(
         colors: [
-          _magenta.withOpacity(0.45),
-          _magenta.withOpacity(0),
-          _magenta.withOpacity(0.75),
-          _magenta.withOpacity(0),
-          _magenta.withOpacity(0.45),
+          _magenta.withValues(alpha: 0.45),
+          _magenta.withValues(alpha: 0),
+          _magenta.withValues(alpha: 0.75),
+          _magenta.withValues(alpha: 0),
+          _magenta.withValues(alpha: 0.45),
         ],
         stops: const [0.0, 0.24, 0.52, 0.80, 1.0],
       ).createShader(rect);
@@ -230,11 +230,11 @@ class _LiquidGlassPainter extends CustomPainter {
       ..strokeWidth = 1.0
       ..shader = SweepGradient(
         colors: [
-          _warm.withOpacity(0.9),
-          _warm.withOpacity(0.1),
-          _warm.withOpacity(0.65),
-          _warm.withOpacity(0.1),
-          _warm.withOpacity(0.9),
+          _warm.withValues(alpha: 0.9),
+          _warm.withValues(alpha: 0.1),
+          _warm.withValues(alpha: 0.65),
+          _warm.withValues(alpha: 0.1),
+          _warm.withValues(alpha: 0.9),
         ],
         stops: const [0.0, 0.28, 0.5, 0.72, 1.0],
       ).createShader(rect);
@@ -247,11 +247,11 @@ class _LiquidGlassPainter extends CustomPainter {
       ..strokeWidth = 1.3
       ..shader = SweepGradient(
         colors: [
-          edge.withOpacity(0.95),
-          edge.withOpacity(0.12),
-          edge.withOpacity(0.70),
-          edge.withOpacity(0.10),
-          edge.withOpacity(0.95),
+          edge.withValues(alpha: 0.95),
+          edge.withValues(alpha: 0.12),
+          edge.withValues(alpha: 0.70),
+          edge.withValues(alpha: 0.10),
+          edge.withValues(alpha: 0.95),
         ],
         stops: const [0.0, 0.22, 0.5, 0.78, 1.0],
       ).createShader(rect);

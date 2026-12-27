@@ -40,7 +40,6 @@ class _ServerSnapshot {
   _ServerSnapshot({
     required this.online,
     required this.players,
-    this.lastAlertAt,
   });
 }
 

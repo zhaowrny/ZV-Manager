@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../../core/utils/rcon_client.dart';
 import '../../core/widgets/z_widgets.dart';
@@ -398,7 +398,7 @@ class _PlayerRow extends StatelessWidget {
       height: 38,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: style.scheme.primary.withOpacity(0.16),
+        color: style.scheme.primary.withValues(alpha: 0.16),
       ),
       alignment: Alignment.center,
       child: Text(

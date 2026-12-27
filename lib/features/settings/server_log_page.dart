@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../../core/services/sftp_service.dart';
 import '../../core/l10n/strings.dart';
@@ -62,8 +62,8 @@ class _ServerLogPageState extends State<ServerLogPage> {
     }
   }
 
-  /// 推导默认日志目录：root 用户为 /root/logs，
-  /// 其他用户为 /home/<user>/logs（与原版服务端默认工作目录一致）。
+  /// 推导默认日志目录：root 用户为 `/root/logs`，
+  /// 其他用户为 `/home/<user>/logs`（与原版服务端默认工作目录一致）。
   String _defaultLogsDir(ServerConfig? s) {
     if (s == null) return '';
     final user = s.sshUser;
@@ -386,8 +386,9 @@ class _LogViewerPageState extends State<_LogViewerPage> {
       final c = await widget.sftp.readString(widget.remotePath);
       if (!mounted) return;
       setState(() => _content = c);
-      if (_following)
+      if (_following) {
         WidgetsBinding.instance.addPostFrameCallback((_) => _jumpBottom());
+      }
     } catch (_) {}
   }
 

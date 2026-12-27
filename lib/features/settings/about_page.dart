@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 
@@ -305,17 +305,15 @@ class _CreatorRow extends StatelessWidget {
   final String role;
   final String homeUrl;
 
-  /// 头像二选一：本地资产优先，否则用网络头像。
-  final String? assetAvatar;
-  final String? avatarUrl;
+  /// 本地头像资源。
+  final String assetAvatar;
 
   const _CreatorRow({
     required this.style,
     required this.name,
     required this.role,
     required this.homeUrl,
-    this.assetAvatar,
-    this.avatarUrl,
+    required this.assetAvatar,
   });
 
   @override
@@ -328,17 +326,15 @@ class _CreatorRow extends StatelessWidget {
         child: SizedBox(
           width: 38,
           height: 38,
-          child: assetAvatar != null
-              ? Image.asset(assetAvatar!, fit: BoxFit.cover)
-              : Image.network(
-                  avatarUrl!,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => ColoredBox(
-                    color: style.scheme.surfaceContainerHighest,
-                    child: Icon(Icons.person,
-                        size: 20, color: style.scheme.onSurfaceVariant),
-                  ),
-                ),
+          child: Image.asset(
+            assetAvatar,
+            fit: BoxFit.cover,
+            errorBuilder: (_, __, ___) => ColoredBox(
+              color: style.scheme.surfaceContainerHighest,
+              child: Icon(Icons.person,
+                  size: 20, color: style.scheme.onSurfaceVariant),
+            ),
+          ),
         ),
       ),
       onTap: () => UpdateService.openUrl(homeUrl),
