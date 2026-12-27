@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import '../data/services/secure_storage_service.dart';
+import '../core/services/backup_service.dart';
 
 /// 一台 Minecraft 服务器的连接配置。
 ///
@@ -115,5 +116,9 @@ class ServerProvider extends ChangeNotifier {
 
   Future<void> _save() async {
     await SecureStorageService.saveServers(_servers);
+    // 配置变更后自动备份一次（内部 debounce，失败静默）
+    BackupService.autoBackupOnChange(
+      _servers.map((s) => s.toJson()).toList(),
+    );
   }
 }

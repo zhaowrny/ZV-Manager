@@ -24,6 +24,7 @@ import 'server_log_page.dart';
 import 'about_page.dart';
 import '../../core/widgets/user_agreement_dialog.dart';
 import 'download_settings_page.dart';
+import 'backup_page.dart';
 import '../../providers/language_provider.dart';
 import '../../core/l10n/strings.dart';
 
@@ -816,6 +817,18 @@ class _SettingsPageState extends State<SettingsPage> {
               subtitle: '手动跑一轮检查，用来确认 RCON 配置是否可用',
               style: st,
               onTap: monitor.isChecking ? null : _runMonitorCheck,
+            ),
+          ]),
+          const SizedBox(height: 14),
+          ZPanel(style: st, children: [
+            ZRow(
+              title: '数据备份',
+              subtitle: '自动备份服务器配置与设置，支持一键恢复到本机',
+              style: st,
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const BackupPage()),
+              ),
             ),
           ]),
           const SizedBox(height: 14),

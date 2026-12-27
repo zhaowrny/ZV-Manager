@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import 'app.dart';
 import 'core/widgets/background_widget.dart';
+import 'core/services/backup_service.dart';
 import 'providers/rcon_provider.dart';
 import 'providers/server_provider.dart';
 import 'providers/theme_provider.dart';
@@ -66,6 +67,18 @@ class _BootstrapState extends State<Bootstrap> {
     // 把预加载结果交给背景层，让首帧就带壁纸
     _syncWallpaperSpec();
     _wallpaper.addListener(_syncWallpaperSpec);
+
+    // 自动备份：每天首次使用时静默备份一次，失败不影响启动。
+    BackupService.shouldAutoBackup().then((needed) async {
+      if (!needed) return;
+      try {
+        await BackupService.createBackup(
+          servers: _server.servers.map((s) => s.toJson()).toList(),
+        );
+      } catch (e) {
+        debugPrint('自动备份失败: $e');
+      }
+    });
 
     if (!mounted) return;
     setState(() => _ready = true);

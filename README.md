@@ -28,6 +28,7 @@ ZV Manager 是一款轻量、安全的 Minecraft 服务器远程管理工具。�
 | 外观 | 液态玻璃（玻璃体厚度渐变 + 顶部入射光 + 边缘透镜聚光 + 内侧暗边 + 入场流动高光；面板 / 顶栏 / 底栏全覆盖，可开关） | ✅ v2.2 新增 / v2.4 重做 |
 | 壁纸 | 自定义壁纸 | ✅ |
 | 数据 | 加密存储 | ✅ |
+| 数据备份 | 自动备份（每日首次使用 + 服务器变更后 debounce）与手动备份，本地滚动保留最近 5 份，一键恢复服务器配置与全部设置；API Key 不备份防泄露 | ✅ v2.8 新增 |
 | 模组管理 | SFTP 浏览 mods/plugins 目录 | ✅ v2.0 新增 |
 | 模组管理 | 上传/删除/重命名 jar | ✅ v2.0 新增 |
 | 模组管理 | 解析 fabric.mod.json / plugin.yml 元数据（名称/版本/作者/依赖） | ✅ v2.0 新增 |
@@ -54,10 +55,10 @@ ZV Manager 是一款轻量、安全的 Minecraft 服务器远程管理工具。�
 
 | 项目 | 说明 |
 |------|------|
-| **版本** | 2.7.0 |
+| **版本** | 2.8.0 |
 | **框架** | Flutter 3.x |
 | **语言** | Dart 3.x |
-| **目标平台** | Android 7.0+ / Web |
+| **目标平台** | Android 7.0+（平板 / 横屏适配） |
 | **通信协议** | RCON (Minecraft 远程控制协议) + SSH/SFTP (dartssh2) |
 | **本地存储** | Shared Preferences + Flutter Secure Storage + SQLite (依赖索引) |
 | **状态管理** | Provider |
@@ -79,6 +80,7 @@ lib/
 │   │   └── strings.dart                   # 轻量 i18n（S.t / S.f / T）
 │   ├── services/
 │   │   ├── ai_service.dart                # DeepSeek 满血模型客户端
+│   │   ├── backup_service.dart            # 配置备份（自动/手动/恢复/滚动保留）
 │   │   ├── dependency_index_service.dart  # 依赖索引（SQLite 增量同步 / 依赖树）
 │   │   ├── download_manager.dart          # 下载队列（并发 / 断点续传 / 退避重试）
 │   │   ├── jar_metadata.dart              # jar 元数据解析（fabric.mod.json / plugin.yml）
@@ -138,6 +140,7 @@ lib/
 │   │   └── server_list_page.dart          # 服务器列表
 │   ├── settings/
 │   │   ├── about_page.dart                # 关于 / 检查更新
+│   │   ├── backup_page.dart              # 数据备份管理（开关/立即备份/恢复）
 │   │   ├── download_settings_page.dart    # 下载设置（镜像线路 / 测速 / 并发）
 │   │   ├── help_page.dart                 # 使用教程
 │   │   ├── server_log_page.dart           # 服务器日志
