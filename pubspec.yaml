@@ -6,9 +6,8 @@ environment:
   sdk: ">=3.0.0 <4.0.0"
 
 dependencies:
-  dartssh2:
-    path: third_party/dartssh2
-  xterm: ^4.0.0
+  dartssh2: ^4.5.1
+  xterm2: ^5.6.0
   dio: ^5.4.0
   archive: ^4.7.1
   yaml: ^3.1.2
@@ -20,15 +19,12 @@ dependencies:
     sdk: flutter
   provider: ^6.1.2
   shared_preferences: ^2.3.3
-  # 9.x -> 10.x 会自动迁移旧加密算法数据；v11 移除了旧算法，
-  # 需先用 v10 完成迁移，下个大版本再升 v11
-  flutter_secure_storage: ^10.3.1
+  flutter_secure_storage: ^11.2.0
   package_info_plus: ^10.2.2
   video_player: ^2.8.1
   image_picker: ^1.0.4
   file_picker: ^13.4.0
   path_provider: ^2.1.1
-  # 系统通知：服务器状态监控提醒（离线 / 恢复 / 玩家上线）
   flutter_local_notifications: ^23.0.3
 
 dev_dependencies:

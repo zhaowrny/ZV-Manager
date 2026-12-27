@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../providers/wallpaper_provider.dart';
-import 'package:xterm/core.dart';
-import 'package:xterm/ui.dart' show TerminalView;
+import 'package:xterm2/core.dart';
+import 'package:xterm2/ui.dart' show TerminalView;
 import '../../core/services/ssh_shell_service.dart';
 
 import '../../providers/server_provider.dart';
