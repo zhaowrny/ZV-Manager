@@ -323,9 +323,9 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   Future<void> _pickVideo() async {
-    FilePickerResult? result;
+    PlatformFile? file;
     try {
-      result = await FilePicker.platform.pickFiles(type: FileType.video);
+      file = await FilePicker.pickFile(type: FileType.video);
     } catch (e) {
       debugPrint('选择视频失败: $e');
       if (mounted) {
@@ -335,7 +335,8 @@ class _SettingsPageState extends State<SettingsPage> {
       }
       return;
     }
-    if (result == null || result.files.isEmpty) {
+
+    if (file == null) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: T('未选择视频')),
@@ -343,8 +344,16 @@ class _SettingsPageState extends State<SettingsPage> {
       }
       return;
     }
-    final filePath = result.files.single.path;
-    if (filePath == null) return;
+
+    final filePath = file.path;
+    if (filePath == null) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: T('无法获取视频文件路径，请尝试其他文件管理器')),
+        );
+      }
+      return;
+    }
 
     final path = await _saveFileToAssets(filePath, 'video');
     if (path == null) return;

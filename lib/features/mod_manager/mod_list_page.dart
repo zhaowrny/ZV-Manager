@@ -241,9 +241,10 @@ class _ModListPageState extends State<ModListPage>
   }
 
   Future<void> _upload(BuildContext context, ModProvider mod) async {
-    FilePickerResult? result;
+    PlatformFile? file;
     try {
-      result = await FilePicker.platform.pickFiles(
+      // 单选使用 pickFile，返回 PlatformFile?
+      file = await FilePicker.pickFile(
         type: FileType.custom,
         allowedExtensions: ['jar'],
       );
@@ -255,7 +256,8 @@ class _ModListPageState extends State<ModListPage>
       }
       return;
     }
-    if (result == null || result.files.isEmpty) {
+
+    if (file == null) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(S.t('未选择 jar 文件'))),
@@ -263,14 +265,24 @@ class _ModListPageState extends State<ModListPage>
       }
       return;
     }
-    final jarPath = result.files.single.path;
-    if (jarPath == null) return;
+
+    final jarPath = file.path;
+    if (jarPath == null) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(S.t('无法获取文件路径，请尝试其他文件管理器'))),
+        );
+      }
+      return;
+    }
+
     try {
       await mod.uploadJar(jarPath);
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(S.f('上传失败：{0}', [e.toString()]))));
+          SnackBar(content: Text(S.f('上传失败：{0}', [e.toString()]))),
+        );
       }
     }
   }
