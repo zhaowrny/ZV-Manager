@@ -59,6 +59,11 @@ final GlobalKey<BackgroundWidgetState> backgroundWidgetKey =
 ///    直到新图层首帧绘制完成才淡出并释放。
 /// 3. 图片未 `precacheImage`，`Image` 首帧为空 —— 即使有旧图层叠加，
 ///    叠上来的也是一个透明空帧。现在解码完成才参与合成。
+///
+/// 另外，页面必须保持「透明画布」：由 `_wrapWithTransparentTheme` 统一把页面
+/// 的 Scaffold 底色设为透明；同时 App 主题必须使用
+/// `AppTheme.transparentPageTransitions`，否则路由转场默认会垫一层不透明的
+/// surface 底色，同样会盖住壁纸（见 `core/theme/app_theme.dart`）。
 class BackgroundWidget extends StatefulWidget {
   final Widget child;
 

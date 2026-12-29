@@ -1,3 +1,5 @@
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show CupertinoPageTransitionsBuilder;
 import 'package:material_ui/material_ui.dart';
 
 enum AppThemeMode { light, dark, system }
@@ -29,6 +31,40 @@ class AppTheme {
   static const radiusS = 12.0; // 输入框 / 按钮
   static const radiusM = 16.0; // 卡片 / 列表容器
   static const radiusL = 28.0; // 弹窗 / 底部面板 / FAB
+
+  /// 全站页面转场主题：转场期间不铺任何不透明底色。
+  ///
+  /// 本应用的页面是「透明画布」——壁纸/视频由 `BackgroundWidget` 挂在
+  /// Navigator 之下统一绘制，各页面要透出它。而 Flutter 默认的转场 builder
+  /// （FadeForwards / Zoom / PredictiveBack 的 fallback）会假设每个页面自带
+  /// 不透明背景，在转场期间往路由上垫一层 `colorScheme.surface`，这层底色会
+  /// 盖住 Navigator 下方的壁纸，表现为「进子页面时背景消失、转场结束才出现」。
+  ///
+  /// 这里把每个平台的转场背景色都显式置为透明；逐平台写死而不是只改 Android，
+  /// 是为了防止以后换平台或 Flutter 默认 builder 变更时问题复发。
+  static const PageTransitionsTheme transparentPageTransitions =
+      PageTransitionsTheme(
+    builders: {
+      TargetPlatform.android: PredictiveBackPageTransitionsBuilder(
+        fallbackColor: Colors.transparent,
+      ),
+      TargetPlatform.fuchsia: FadeForwardsPageTransitionsBuilder(
+        backgroundColor: Colors.transparent,
+      ),
+      // 注意：这里不能用 ZoomPageTransitionsBuilder。它的 scrim 用
+      // `backgroundColor.withOpacity(scrimOpacity)` 绘制，传入透明色会被
+      // 改成半透明黑色，把壁纸压暗；桌面端同样统一用 FadeForwards。
+      TargetPlatform.linux: FadeForwardsPageTransitionsBuilder(
+        backgroundColor: Colors.transparent,
+      ),
+      TargetPlatform.windows: FadeForwardsPageTransitionsBuilder(
+        backgroundColor: Colors.transparent,
+      ),
+      // iOS / macOS 的 Cupertino 转场本身不铺底色，保留系统观感
+      TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+      TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+    },
+  );
 
   /// 默认配色（绿）的亮/暗主题：保留 getter，兼容既有调用与官方测试。
   static ThemeData get lightTheme => lightThemeFor(AppThemeColor.zl2Green);
@@ -91,6 +127,8 @@ class AppTheme {
       useMaterial3: true,
       colorScheme: scheme,
       scaffoldBackgroundColor: scheme.surface,
+      // 页面转场不铺不透明底色，保证壁纸在转场期间也可见（见常量注释）
+      pageTransitionsTheme: transparentPageTransitions,
       // M3 强调排版层级：标题加粗收紧字距，正文行高放宽
       textTheme: Typography.material2021(platform: TargetPlatform.android)
           .black
@@ -224,8 +262,9 @@ class AppTheme {
             isDark ? scheme.surfaceContainer : scheme.surfaceContainerLowest,
         surfaceTintColor: Colors.transparent,
         // ZL2 风格：选中项用主色绿 + 浅绿圆角胶囊指示器
-        indicatorColor:
-            isDark ? scheme.primary.withValues(alpha: 0.22) : scheme.primaryContainer,
+        indicatorColor: isDark
+            ? scheme.primary.withValues(alpha: 0.22)
+            : scheme.primaryContainer,
         indicatorShape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.all(Radius.circular(16)),
         ),
