@@ -128,6 +128,8 @@ class _AboutPageState extends State<AboutPage> {
         backgroundColor: hasWallpaper ? Colors.transparent : null,
       ),
       body: ListView(
+        // 面板内含玻璃：关闭列表项默认 RepaintBoundary
+        addRepaintBoundaries: false,
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
         children: [
           _Header(

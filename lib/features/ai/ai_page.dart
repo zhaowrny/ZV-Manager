@@ -54,7 +54,7 @@ class _AiPageState extends State<AiPage> {
     final st = ZStyle.of(context,
         hasWallpaper: context.read<WallpaperProvider>().hasWallpaper);
     final accent = Theme.of(context).colorScheme.primary;
-    showModalBottomSheet(
+    showZSheet(
       context: context,
       backgroundColor: st.panelColor,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
@@ -109,19 +109,18 @@ class _AiPageState extends State<AiPage> {
         title: T('AI 助手'),
         actions: [
           // 满血模型标识 + 切换（默认满血 V3，可选满血 R1 推理版）
-          TextButton.icon(
+          ZButton.outlineIcon(
             onPressed: () => _pickModel(context, ai),
             icon: const Icon(Icons.bolt_outlined, size: 17),
             label: Text(
               ai.model.label,
               style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
             ),
-            style: TextButton.styleFrom(
-                foregroundColor: scheme.primary,
-                minimumSize: const Size(0, 40),
-                padding: const EdgeInsets.symmetric(horizontal: 10)),
+            color: scheme.primary,
+            height: 36,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
           ),
-          IconButton(
+          ZIconButton(
             tooltip: S.t('清空对话'),
             icon: const Icon(Icons.delete_sweep_outlined),
             onPressed:
@@ -164,7 +163,8 @@ class _AiPageState extends State<AiPage> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(Icons.smart_toy_outlined,
-                              size: 56, color: scheme.primary.withValues(alpha: 0.6)),
+                              size: 56,
+                              color: scheme.primary.withValues(alpha: 0.6)),
                           const SizedBox(height: 16),
                           Text(
                             S.t('服务器管理助手'),
@@ -243,20 +243,14 @@ class _AiPageState extends State<AiPage> {
               child: Row(
                 children: [
                   Expanded(
-                    child: TextField(
+                    child: ZTextField(
                       controller: _ctrl,
                       minLines: 1,
                       maxLines: 4,
                       textInputAction: TextInputAction.send,
                       onSubmitted: (_) => _send(),
-                      decoration: InputDecoration(
-                        hintText: S.t('输入问题…'),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 14, vertical: 10),
-                      ),
+                      placeholder: S.t('输入问题…'),
+                      radius: 16,
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -269,7 +263,7 @@ class _AiPageState extends State<AiPage> {
                             child: CircularProgressIndicator(strokeWidth: 2),
                           ),
                         )
-                      : IconButton.filled(
+                      : ZIconButton.filled(
                           onPressed: _send,
                           icon: const Icon(Icons.send),
                         ),

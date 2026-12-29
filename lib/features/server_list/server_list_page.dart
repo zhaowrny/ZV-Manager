@@ -132,8 +132,8 @@ class _ServerListPageState extends State<ServerListPage> {
       Navigator.push(
         context,
         MaterialPageRoute(
-          builder: (_) =>
-              ConsolePage(rconClient: enteredClient, isBedrock: server.isBedrock),
+          builder: (_) => ConsolePage(
+              rconClient: enteredClient, isBedrock: server.isBedrock),
         ),
       );
     } else {
@@ -173,17 +173,24 @@ class _ServerListPageState extends State<ServerListPage> {
   Future<void> _deleteServer(ServerConfig server) async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (_) => AlertDialog(
+      builder: (_) => ZDialog(
         title: T('确认删除'),
         content: Text(S.f('确定要删除服务器「{0}」吗？', [server.name])),
         actions: [
-          TextButton(
+          ZButton.outline(
+            height: kZDialogActionHeight,
+            minWidth: kZDialogActionMinWidth,
+            padding: kZDialogActionPadding,
             onPressed: () => Navigator.pop(context, false),
             child: T('取消'),
           ),
-          TextButton(
+          ZButton(
+            height: kZDialogActionHeight,
+            minWidth: kZDialogActionMinWidth,
+            padding: kZDialogActionPadding,
+            color: Colors.red,
             onPressed: () => Navigator.pop(context, true),
-            child: T('删除', style: TextStyle(color: Colors.red)),
+            child: T('删除'),
           ),
         ],
       ),
@@ -205,7 +212,7 @@ class _ServerListPageState extends State<ServerListPage> {
         backgroundColor: hasWallpaper ? Colors.transparent : null,
         elevation: hasWallpaper ? 0 : null,
         actions: [
-          IconButton(
+          ZIconButton(
             icon: const Icon(Icons.settings_outlined),
             tooltip: S.t('设置'),
             onPressed: () => Navigator.push(
@@ -248,7 +255,7 @@ class _ServerListPageState extends State<ServerListPage> {
                 ),
               ),
             ),
-      floatingActionButton: FloatingActionButton.extended(
+      floatingActionButton: ZFab(
         onPressed: _addServer,
         icon: const Icon(Icons.add),
         label: T('添加服务器'),
@@ -300,7 +307,7 @@ class _EmptyState extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 22),
-            FilledButton.icon(
+            ZButton.icon(
               onPressed: onAdd,
               icon: const Icon(Icons.add),
               label: T('添加服务器'),

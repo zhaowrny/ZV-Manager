@@ -9,9 +9,9 @@ class MirrorService extends ChangeNotifier {
 
   /// 内置镜像线路：id → 名称。'official' 为 Modrinth 官方源。
   static Map<String, String> get builtinMirrors => {
-    'official': S.t('Modrinth 官方'),
-    'mcim': S.t('MCIM 国内镜像 (mcimirror.top)'),
-  };
+        'official': S.t('Modrinth 官方'),
+        'mcim': S.t('MCIM 国内镜像 (mcimirror.top)'),
+      };
 
   String _current = 'mcim';
   String _customUrl = '';
@@ -63,7 +63,7 @@ class MirrorService extends ChangeNotifier {
     notifyListeners();
   }
 
-/// 把 Modrinth 官方域名改写为镜像域名。
+  /// 把 Modrinth 官方域名改写为镜像域名。
   ///
   /// 镜像规则（MCIM 官方 2026 现行规则，已核对 docs.mcimirror.top）：
   /// - MCIM：api.modrinth.com/v2/... → mod.mcimirror.top/modrinth/v2/...（带前缀）
@@ -103,14 +103,19 @@ class MirrorService extends ChangeNotifier {
   /// 测得的是"网络往返 + 响应"的真实可用性。
   Future<int> speedTest(String mirrorId) async {
     final String probe = switch (mirrorId) {
-      'official' => 'https://api.modrinth.com/v2/project/sodium/version?limit=1',
-      'mcim' => 'https://mod.mcimirror.top/modrinth/v2/project/sodium/version?limit=1',
+      'official' =>
+        'https://api.modrinth.com/v2/project/sodium/version?limit=1',
+      'mcim' =>
+        'https://mod.mcimirror.top/modrinth/v2/project/sodium/version?limit=1',
       _ => _customUrl,
     };
     if (probe.isEmpty) return -1;
     final sw = Stopwatch()..start();
     try {
-      await Dio().head(probe, options: Options(sendTimeout: const Duration(seconds: 5), receiveTimeout: const Duration(seconds: 5)));
+      await Dio().head(probe,
+          options: Options(
+              sendTimeout: const Duration(seconds: 5),
+              receiveTimeout: const Duration(seconds: 5)));
       sw.stop();
       return sw.elapsedMilliseconds;
     } catch (_) {

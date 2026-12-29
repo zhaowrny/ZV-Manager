@@ -10,9 +10,9 @@ class JarMetadata {
   final String? version;
   final String? authors;
   final String? description;
-  final List<String> depends;     // 硬依赖
+  final List<String> depends; // 硬依赖
   final List<String> softDepends; // 软依赖
-  final String source;            // 来源文件类型
+  final String source; // 来源文件类型
 
   const JarMetadata({
     this.name,
@@ -81,21 +81,32 @@ class JarMetadata {
       }
     }
 
-      // 3) Forge：META-INF/mods.toml / mcmod.info
+    // 3) Forge：META-INF/mods.toml / mcmod.info
     for (final entry in ['META-INF/mods.toml', 'mcmod.info']) {
       final f = archive.findFile(entry);
       if (f != null) {
         final text = utf8.decode(f.content as List<int>);
         if (entry.endsWith('.toml')) {
           // toml 无现成解析库，用正则抓关键字段即可满足展示需求
-          final name = RegExp(r'''^\s*displayName\s*=\s*["']([^"']+)''', multiLine: true).firstMatch(text)?.group(1);
-          final ver = RegExp(r'''^\s*version\s*=\s*["']([^"']+)''', multiLine: true).firstMatch(text)?.group(1);
-          final deps = RegExp(r'''^\s*modId\s*=\s*["']([^"']+)''', multiLine: true)
-              .allMatches(text)
-              .map((m) => m.group(1)!)
-              .toList();
+          final name =
+              RegExp(r'''^\s*displayName\s*=\s*["']([^"']+)''', multiLine: true)
+                  .firstMatch(text)
+                  ?.group(1);
+          final ver =
+              RegExp(r'''^\s*version\s*=\s*["']([^"']+)''', multiLine: true)
+                  .firstMatch(text)
+                  ?.group(1);
+          final deps =
+              RegExp(r'''^\s*modId\s*=\s*["']([^"']+)''', multiLine: true)
+                  .allMatches(text)
+                  .map((m) => m.group(1)!)
+                  .toList();
           // 第一个 modId 通常是模组自己，依赖从第二个开始
-          return JarMetadata(name: name, version: ver, depends: deps.skip(1).toList(), source: entry);
+          return JarMetadata(
+              name: name,
+              version: ver,
+              depends: deps.skip(1).toList(),
+              source: entry);
         }
         final json = jsonDecode(text);
         final info = json is List ? json.first : (json['modList']?.first ?? {});
@@ -119,7 +130,12 @@ class JarMetadata {
       // fabric depends 可能是 {modid: "^1.0.0"} 或 contributors map
       return v.keys.map((e) => e.toString()).toList();
     }
-    return v.toString().split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+    return v
+        .toString()
+        .split(',')
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toList();
   }
 
   static String? _joinAuthors(dynamic v) {

@@ -221,17 +221,17 @@ class _ServerLogPageState extends State<ServerLogPage> {
                     Icon(Icons.folder_outlined, size: 20, color: st.subColor),
                 trailing: SizedBox(
                   width: 150,
-                  child: TextField(
+                  child: ZTextField(
                     controller: _pathCtrl,
                     textAlign: TextAlign.right,
-                    style:
+                    textStyle:
                         const TextStyle(fontFamily: 'monospace', fontSize: 12),
-                    decoration: InputDecoration(
-                      hintText: S.t('例如 /root/logs'),
-                      hintStyle: TextStyle(fontSize: 12, color: st.subColor),
-                      border: InputBorder.none,
-                      isDense: true,
-                    ),
+                    placeholder: S.t('例如 /root/logs'),
+                    placeholderStyle:
+                        TextStyle(fontSize: 12, color: st.subColor),
+                    height: 36,
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                   ),
                 ),
               ),
@@ -276,7 +276,7 @@ class _ServerLogPageState extends State<ServerLogPage> {
                   style:
                       TextStyle(fontSize: 13, height: 1.5, color: st.subColor)),
               const SizedBox(height: 16),
-              FilledButton.tonal(onPressed: _refresh, child: T('重试')),
+              ZButton.tonal(onPressed: _refresh, child: T('重试')),
             ],
           ),
         ),
@@ -292,7 +292,7 @@ class _ServerLogPageState extends State<ServerLogPage> {
             Text(S.t('目录下没有日志文件'),
                 style: TextStyle(fontSize: 13, color: st.subColor)),
             const SizedBox(height: 16),
-            FilledButton.tonal(
+            ZButton.tonal(
               onPressed: _loading ? null : _refresh,
               child: T('刷新'),
             ),
@@ -303,6 +303,8 @@ class _ServerLogPageState extends State<ServerLogPage> {
     return RefreshIndicator(
       onRefresh: _refresh,
       child: ListView(
+        // 面板内含玻璃：关闭列表项默认 RepaintBoundary
+        addRepaintBoundaries: false,
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
         children: [
@@ -409,7 +411,7 @@ class _LogViewerPageState extends State<_LogViewerPage> {
       appBar: ZAppBar(
         title: Text(widget.title, overflow: TextOverflow.ellipsis),
         actions: [
-          IconButton(
+          ZIconButton(
             tooltip: S.t('刷新'),
             icon: const Icon(Icons.refresh),
             onPressed: _reload,
@@ -431,10 +433,12 @@ class _LogViewerPageState extends State<_LogViewerPage> {
                   ),
                 ),
               ),
-              TextButton.icon(
+              ZButton.outlineIcon(
                 onPressed: _jumpBottom,
                 icon: const Icon(Icons.vertical_align_bottom, size: 18),
                 label: T('底部'),
+                height: 36,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
               ),
               const SizedBox(width: 6),
               ZSwitch(

@@ -56,17 +56,21 @@ class _PlayerListPageState extends State<PlayerListPage> {
     }
   }
 
-  Future<void> _performAction(String actionName, Future<String?> Function() action) async {
+  Future<void> _performAction(
+      String actionName, Future<String?> Function() action) async {
     try {
       final result = await action();
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(S.f('{0}：{1}', [actionName, stripMinecraftCodes(result ?? S.t('无响应'))])), duration: const Duration(seconds: 2)));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(S.f('{0}：{1}',
+              [actionName, stripMinecraftCodes(result ?? S.t('无响应'))])),
+          duration: const Duration(seconds: 2)));
       await _load();
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(S.f('{0}失败：{1}', [actionName, e.toString()])), backgroundColor: Colors.red));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(S.f('{0}失败：{1}', [actionName, e.toString()])),
+          backgroundColor: Colors.red));
     }
   }
 
@@ -79,11 +83,13 @@ class _PlayerListPageState extends State<PlayerListPage> {
       case 'kick':
         final kickReason = await _showReasonDialog('踢出', p.name);
         if (kickReason == null) break;
-        await _performAction('踢出', () => _service.kickPlayer(p.name, reason: kickReason));
+        await _performAction(
+            '踢出', () => _service.kickPlayer(p.name, reason: kickReason));
       case 'ban':
         final banReason = await _showReasonDialog('封禁', p.name);
         if (banReason == null) break;
-        await _performAction('封禁', () => _service.banPlayer(p.name, reason: banReason));
+        await _performAction(
+            '封禁', () => _service.banPlayer(p.name, reason: banReason));
     }
   }
 
@@ -111,11 +117,11 @@ class _PlayerListPageState extends State<PlayerListPage> {
   }
 
   static Map<String, String> get _actionLabels => {
-    'op': S.t('给予OP'),
-    'deop': S.t('取消OP'),
-    'kick': S.t('踢出'),
-    'ban': S.t('封禁'),
-  };
+        'op': S.t('给予OP'),
+        'deop': S.t('取消OP'),
+        'kick': S.t('踢出'),
+        'ban': S.t('封禁'),
+      };
 
   /// 对选中的所有玩家执行批量操作。
   Future<void> _handleBatch(String action) async {
@@ -127,7 +133,8 @@ class _PlayerListPageState extends State<PlayerListPage> {
 
     String? reason;
     if (action == 'kick' || action == 'ban') {
-      reason = await _showReasonDialog(_actionLabels[action]!, S.f('{0} 名玩家', [names.length]));
+      reason = await _showReasonDialog(
+          _actionLabels[action]!, S.f('{0} 名玩家', [names.length]));
       if (reason == null) return; // 用户取消
     }
 
@@ -153,7 +160,8 @@ class _PlayerListPageState extends State<PlayerListPage> {
     if (!mounted) return;
     final label = _actionLabels[action]!;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(S.f('{0}完成：成功 {1} 人', [label, success]) + (fail > 0 ? S.f('，失败 {0} 人', [fail]) : '')),
+      content: Text(S.f('{0}完成：成功 {1} 人', [label, success]) +
+          (fail > 0 ? S.f('，失败 {0} 人', [fail]) : '')),
       duration: const Duration(seconds: 2),
     ));
     await _load();
@@ -166,7 +174,7 @@ class _PlayerListPageState extends State<PlayerListPage> {
     try {
       final confirmed = await showDialog<bool>(
         context: context,
-        builder: (ctx) => AlertDialog(
+        builder: (ctx) => ZDialog(
           title: Text(actionLabel),
           content: Column(
             mainAxisSize: MainAxisSize.min,
@@ -174,18 +182,28 @@ class _PlayerListPageState extends State<PlayerListPage> {
             children: [
               Text(S.f('将对「{0}」执行该操作', [player])),
               const SizedBox(height: 12),
-              TextField(
+              ZTextField(
                 controller: controller,
                 autofocus: true,
-                decoration: InputDecoration(hintText: S.t('原因（可选）')),
+                placeholder: S.t('原因（可选）'),
               ),
             ],
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: T('取消')),
-            TextButton(
+            ZButton.outline(
+              height: kZDialogActionHeight,
+              minWidth: kZDialogActionMinWidth,
+              padding: kZDialogActionPadding,
+              onPressed: () => Navigator.pop(ctx, false),
+              child: T('取消'),
+            ),
+            ZButton(
+              height: kZDialogActionHeight,
+              minWidth: kZDialogActionMinWidth,
+              padding: kZDialogActionPadding,
+              color: Colors.red,
               onPressed: () => Navigator.pop(ctx, true),
-              child: T('确认', style: TextStyle(color: Colors.red)),
+              child: T('确认'),
             ),
           ],
         ),
@@ -206,16 +224,17 @@ class _PlayerListPageState extends State<PlayerListPage> {
       appBar: ZAppBar(
         backgroundColor: hasWallpaper ? Colors.transparent : null,
         leading: _selecting
-            ? IconButton(
+            ? ZIconButton(
                 icon: const Icon(Icons.close),
                 tooltip: S.t('退出选择'),
                 onPressed: _exitSelection,
               )
             : null,
-        title: Text(_selecting ? S.f('已选 {0} 人', [_selected.length]) : S.t('玩家管理')),
+        title: Text(
+            _selecting ? S.f('已选 {0} 人', [_selected.length]) : S.t('玩家管理')),
         actions: [
           if (_selecting) ...[
-            IconButton(
+            ZIconButton(
               icon: const Icon(Icons.select_all),
               tooltip: S.t('全选'),
               onPressed: () {
@@ -225,12 +244,12 @@ class _PlayerListPageState extends State<PlayerListPage> {
               },
             ),
           ] else
-            IconButton(
+            ZIconButton(
               icon: const Icon(Icons.checklist_outlined),
               tooltip: S.t('批量操作'),
               onPressed: _loading ? null : _enterSelection,
             ),
-          IconButton(
+          ZIconButton(
             icon: const Icon(Icons.refresh),
             tooltip: S.t('刷新'),
             onPressed: _loading ? null : _load,
@@ -250,8 +269,10 @@ class _PlayerListPageState extends State<PlayerListPage> {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
           children: [
-            _buildBatchButton('op', Icons.admin_panel_settings_outlined, S.t('给予OP'), Colors.green),
-            _buildBatchButton('deop', Icons.remove_moderator_outlined, S.t('取消OP'), Colors.orange),
+            _buildBatchButton('op', Icons.admin_panel_settings_outlined,
+                S.t('给予OP'), Colors.green),
+            _buildBatchButton('deop', Icons.remove_moderator_outlined,
+                S.t('取消OP'), Colors.orange),
             _buildBatchButton('kick', Icons.logout, S.t('踢出'), Colors.blue),
             _buildBatchButton('ban', Icons.block, S.t('封禁'), Colors.red),
           ],
@@ -260,12 +281,13 @@ class _PlayerListPageState extends State<PlayerListPage> {
     );
   }
 
-  Widget _buildBatchButton(String action, IconData icon, String label, Color color) {
+  Widget _buildBatchButton(
+      String action, IconData icon, String label, Color color) {
     final disabled = _selected.isEmpty;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        IconButton(
+        ZIconButton(
           icon: Icon(icon),
           color: disabled ? null : color,
           tooltip: label,
@@ -299,7 +321,7 @@ class _PlayerListPageState extends State<PlayerListPage> {
                 style: TextStyle(fontSize: 13, height: 1.5, color: st.subColor),
               ),
               const SizedBox(height: 16),
-              FilledButton.tonal(onPressed: _load, child: T('重试')),
+              ZButton.tonal(onPressed: _load, child: T('重试')),
             ],
           ),
         ),
@@ -316,7 +338,7 @@ class _PlayerListPageState extends State<PlayerListPage> {
             Text(S.t('暂无在线玩家'),
                 style: TextStyle(fontSize: 13, color: st.subColor)),
             const SizedBox(height: 16),
-            FilledButton.tonal(onPressed: _load, child: T('刷新')),
+            ZButton.tonal(onPressed: _load, child: T('刷新')),
           ],
         ),
       );
@@ -324,6 +346,8 @@ class _PlayerListPageState extends State<PlayerListPage> {
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
+        // 面板内含玻璃：关闭列表项默认 RepaintBoundary
+        addRepaintBoundaries: false,
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
         children: [
@@ -435,8 +459,7 @@ class _PlayerRow extends StatelessWidget {
                 ],
                 PopupMenuButton<String>(
                   tooltip: S.t('操作'),
-                  icon: Icon(Icons.more_vert,
-                      size: 20, color: style.subColor),
+                  icon: Icon(Icons.more_vert, size: 20, color: style.subColor),
                   onSelected: onAction,
                   itemBuilder: (_) => const [
                     PopupMenuItem(value: 'op', child: T('给予 OP')),

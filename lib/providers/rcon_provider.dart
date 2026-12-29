@@ -34,7 +34,8 @@ class RconProvider extends ChangeNotifier {
     final stopwatch = Stopwatch()..start();
     // 基岩版：状态走 UDP 19132（BDS 无内置 RCON），只有已连上 RCON 桥时才补玩家名
     if (server.isBedrock) {
-      final ping = await BedrockPing.ping(server.host, port: server.bedrockPort);
+      final ping =
+          await BedrockPing.ping(server.host, port: server.bedrockPort);
       if (!ping.online) {
         return ServerStatus(online: false, latencyMs: ping.latencyMs);
       }

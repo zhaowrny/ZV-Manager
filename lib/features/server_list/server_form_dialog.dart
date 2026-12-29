@@ -18,7 +18,7 @@ class ServerFormDialog extends StatefulWidget {
 }
 
 class _ServerFormDialogState extends State<ServerFormDialog> {
-  final _formKey = GlobalKey<FormState>();
+  String? _error;
   late TextEditingController _nameCtrl;
   late TextEditingController _hostCtrl;
   late TextEditingController _portCtrl;
@@ -106,7 +106,7 @@ class _ServerFormDialogState extends State<ServerFormDialog> {
       context: context,
       builder: (ctx) {
         final st = ZStyle.of(ctx, hasWallpaper: false);
-        return Dialog(
+        return ZDialogSurface(
           child: Padding(
             padding: const EdgeInsets.all(8),
             child: Column(
@@ -153,8 +153,42 @@ class _ServerFormDialogState extends State<ServerFormDialog> {
   }
 
   /// 组装并返回配置。编辑时沿用原 id，保证已有连接/缓存能对应上。
+  String? _firstError() {
+    String? checkRequired(String value, String field) =>
+        _validateRequired(value, field);
+    final nameErr = checkRequired(_nameCtrl.text, '服务器名称');
+    if (nameErr != null) return nameErr;
+    final hostErr = checkRequired(_hostCtrl.text, '主机地址');
+    if (hostErr != null) return hostErr;
+    final portErr = _validatePort(_portCtrl.text);
+    if (portErr != null) return portErr;
+    final passErr = checkRequired(_passCtrl.text, 'RCON 密码');
+    if (passErr != null) return passErr;
+    if (_edition == ServerEdition.bedrock) {
+      final bedrockErr = _validatePort(_bedrockPortCtrl.text);
+      if (bedrockErr != null) return bedrockErr;
+    }
+    if (_sshEnabled) {
+      final sshPortErr = _validatePort(_sshPortCtrl.text);
+      if (sshPortErr != null) return sshPortErr;
+      final sshUserErr = checkRequired(_sshUserCtrl.text, 'SSH 用户名');
+      if (sshUserErr != null) return sshUserErr;
+      final sshPassErr = checkRequired(_sshPasswordCtrl.text, 'SSH 密码');
+      if (sshPassErr != null) return sshPassErr;
+    }
+    return null;
+  }
+
+  void _clearError(String _) {
+    if (_error != null) setState(() => _error = null);
+  }
+
   void _submit() {
-    if (!_formKey.currentState!.validate()) return;
+    final err = _firstError();
+    if (err != null) {
+      setState(() => _error = err);
+      return;
+    }
 
     final server = ServerConfig(
       id: isEditing
@@ -180,181 +214,179 @@ class _ServerFormDialogState extends State<ServerFormDialog> {
   @override
   Widget build(BuildContext context) {
     final st = ZStyle.of(context, hasWallpaper: false);
-    return AlertDialog(
+    return ZDialog(
       title: Text(isEditing ? '编辑服务器' : '添加服务器'),
       content: SingleChildScrollView(
-        child: Form(
-          key: _formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (!isEditing)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: SizedBox(
-                    width: double.infinity,
-                    child: OutlinedButton.icon(
-                      onPressed: _pickQuickTemplate,
-                      icon: const Icon(Icons.flash_on_outlined, size: 18),
-                      label: T('快速服务器（从模板填充）'),
-                    ),
-                  ),
-                ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (!isEditing)
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
-                child: SegmentedButton<ServerEdition>(
-                  segments: [
-                    ButtonSegment(
-                      value: ServerEdition.java,
-                      label: T('Java 版'),
-                      icon: const Icon(Icons.widgets_outlined, size: 18),
-                    ),
-                    ButtonSegment(
-                      value: ServerEdition.bedrock,
-                      label: T('基岩版'),
-                      icon: const Icon(Icons.view_in_ar_outlined, size: 18),
-                    ),
-                  ],
-                  selected: {_edition},
-                  onSelectionChanged: (s) =>
-                      setState(() => _edition = s.first),
-                ),
-              ),
-              TextFormField(
-                controller: _nameCtrl,
-                decoration: InputDecoration(
-                    labelText: S.t('服务器名称'), hintText: S.t('例如: 我的生存服')),
-                validator: (v) => _validateRequired(v, '服务器名称'),
-                textInputAction: TextInputAction.next,
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _hostCtrl,
-                decoration: InputDecoration(
-                    labelText: S.t('主机地址'), hintText: S.t('IP 或域名')),
-                validator: (v) => _validateRequired(v, '主机地址'),
-                textInputAction: TextInputAction.next,
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _portCtrl,
-                decoration: InputDecoration(
-                  labelText: _edition == ServerEdition.bedrock
-                      ? S.t('RCON 桥端口')
-                      : S.t('RCON 端口'),
-                  hintText: _edition == ServerEdition.bedrock
-                      ? S.t('默认 19130，PocketMine 常用 25575')
-                      : S.t('默认 25575'),
-                ),
-                keyboardType: TextInputType.number,
-                validator: _validatePort,
-                textInputAction: TextInputAction.next,
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _passCtrl,
-                obscureText: _obscurePassword,
-                decoration: InputDecoration(
-                  labelText: _edition == ServerEdition.bedrock
-                      ? S.t('RCON 桥密码')
-                      : S.t('RCON 密码'),
-                  suffixIcon: IconButton(
-                    icon: Icon(_obscurePassword
-                        ? Icons.visibility_off_outlined
-                        : Icons.visibility_outlined),
-                    onPressed: () =>
-                        setState(() => _obscurePassword = !_obscurePassword),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: ZButton.outlineIcon(
+                    onPressed: _pickQuickTemplate,
+                    icon: const Icon(Icons.flash_on_outlined, size: 18),
+                    label: T('快速服务器（从模板填充）'),
                   ),
                 ),
-                validator: (v) => _validateRequired(v, 'RCON 密码'),
-                textInputAction: TextInputAction.done,
-                onFieldSubmitted: (_) => _submit(),
               ),
-              if (_edition == ServerEdition.bedrock) ...[
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: _bedrockPortCtrl,
-                  decoration: InputDecoration(
-                    labelText: S.t('基岩游戏端口（UDP）'),
-                    hintText: S.t('默认 19132，用于在线状态探测'),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: ZSegmentedControl<ServerEdition>(
+                segments: [
+                  ZSegmentOption(
+                    value: ServerEdition.java,
+                    label: S.t('Java 版'),
+                    icon: const Icon(Icons.widgets_outlined, size: 18),
                   ),
-                  keyboardType: TextInputType.number,
-                  validator: _validatePort,
-                  textInputAction: TextInputAction.next,
-                ),
-                const SizedBox(height: 8),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: Text(
-                    S.t('官方 BDS 不内置 RCON：在线状态通过 UDP 19132 探测；'
-                        '远程命令需服务端安装 RCON 桥插件（如 PocketMine-MP 或 bedrock-rcon）。'),
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                ),
-              ],
-              const SizedBox(height: 8),
-              ZPanel(
-                style: st,
-                children: [
-                  ZRow(
-                    style: st,
-                    title: 'SSH 连接（可选）',
-                    subtitle: '用于模组插件管理与远程终端',
-                    trailing: ZSwitch(
-                      value: _sshEnabled,
-                      onChanged: (v) => setState(() => _sshEnabled = v),
-                    ),
+                  ZSegmentOption(
+                    value: ServerEdition.bedrock,
+                    label: S.t('基岩版'),
+                    icon: const Icon(Icons.view_in_ar_outlined, size: 18),
                   ),
                 ],
+                selected: _edition,
+                onChanged: (v) => setState(() => _edition = v),
+                height: 44,
               ),
-              if (_sshEnabled) ...[
-                TextFormField(
-                  controller: _sshPortCtrl,
-                  decoration: InputDecoration(
-                      labelText: S.t('SSH 端口'), hintText: S.t('默认 22')),
-                  keyboardType: TextInputType.number,
-                  validator: (v) {
-                    if (!_sshEnabled) return null;
-                    return _validatePort(v);
-                  },
-                  textInputAction: TextInputAction.next,
+            ),
+            ZTextField(
+              controller: _nameCtrl,
+              placeholder: S.t('服务器名称（例如: 我的生存服）'),
+              onChanged: _clearError,
+              textInputAction: TextInputAction.next,
+            ),
+            const SizedBox(height: 12),
+            ZTextField(
+              controller: _hostCtrl,
+              placeholder: S.t('主机地址（IP 或域名）'),
+              onChanged: _clearError,
+              textInputAction: TextInputAction.next,
+            ),
+            const SizedBox(height: 12),
+            ZTextField(
+              controller: _portCtrl,
+              placeholder: _edition == ServerEdition.bedrock
+                  ? S.t('RCON 桥端口（默认 19130，PocketMine 常用 25575）')
+                  : S.t('RCON 端口（默认 25575）'),
+              onChanged: _clearError,
+              keyboardType: TextInputType.number,
+              textInputAction: TextInputAction.next,
+            ),
+            const SizedBox(height: 12),
+            ZTextField(
+              controller: _passCtrl,
+              obscureText: _obscurePassword,
+              placeholder: _edition == ServerEdition.bedrock
+                  ? S.t('RCON 桥密码')
+                  : S.t('RCON 密码'),
+              onChanged: _clearError,
+              suffixIcon: Icon(_obscurePassword
+                  ? Icons.visibility_off_outlined
+                  : Icons.visibility_outlined),
+              onSuffixTap: () =>
+                  setState(() => _obscurePassword = !_obscurePassword),
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => _submit(),
+            ),
+            if (_edition == ServerEdition.bedrock) ...[
+              const SizedBox(height: 12),
+              ZTextField(
+                controller: _bedrockPortCtrl,
+                placeholder: S.t('基岩游戏端口（UDP，默认 19132，用于在线状态探测）'),
+                onChanged: _clearError,
+                keyboardType: TextInputType.number,
+                textInputAction: TextInputAction.next,
+              ),
+              const SizedBox(height: 8),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: Text(
+                  S.t('官方 BDS 不内置 RCON：在线状态通过 UDP 19132 探测；'
+                      '远程命令需服务端安装 RCON 桥插件（如 PocketMine-MP 或 bedrock-rcon）。'),
+                  style: Theme.of(context).textTheme.bodySmall,
                 ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: _sshUserCtrl,
-                  decoration: InputDecoration(
-                      labelText: S.t('SSH 用户名'), hintText: S.t('例如 root')),
-                  validator: (v) =>
-                      _sshEnabled ? _validateRequired(v, 'SSH 用户名') : null,
-                  textInputAction: TextInputAction.next,
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: _sshPasswordCtrl,
-                  obscureText: _obscureSshPassword,
-                  decoration: InputDecoration(
-                    labelText: S.t('SSH 密码'),
-                    suffixIcon: IconButton(
-                      icon: Icon(_obscureSshPassword
-                          ? Icons.visibility_off_outlined
-                          : Icons.visibility_outlined),
-                      onPressed: () => setState(
-                          () => _obscureSshPassword = !_obscureSshPassword),
-                    ),
+              ),
+            ],
+            const SizedBox(height: 8),
+            ZPanel(
+              style: st,
+              children: [
+                ZRow(
+                  style: st,
+                  title: 'SSH 连接（可选）',
+                  subtitle: '用于模组插件管理与远程终端',
+                  trailing: ZSwitch(
+                    value: _sshEnabled,
+                    onChanged: (v) => setState(() => _sshEnabled = v),
                   ),
-                  validator: (v) =>
-                      _sshEnabled ? _validateRequired(v, 'SSH 密码') : null,
-                  textInputAction: TextInputAction.done,
-                  onFieldSubmitted: (_) => _submit(),
                 ),
               ],
+            ),
+            if (_sshEnabled) ...[
+              const SizedBox(height: 12),
+              ZTextField(
+                controller: _sshPortCtrl,
+                placeholder: S.t('SSH 端口（默认 22）'),
+                onChanged: _clearError,
+                keyboardType: TextInputType.number,
+                textInputAction: TextInputAction.next,
+              ),
+              const SizedBox(height: 12),
+              ZTextField(
+                controller: _sshUserCtrl,
+                placeholder: S.t('SSH 用户名（例如 root）'),
+                onChanged: _clearError,
+                textInputAction: TextInputAction.next,
+              ),
+              const SizedBox(height: 12),
+              ZTextField(
+                controller: _sshPasswordCtrl,
+                obscureText: _obscureSshPassword,
+                placeholder: S.t('SSH 密码'),
+                onChanged: _clearError,
+                suffixIcon: Icon(_obscureSshPassword
+                    ? Icons.visibility_off_outlined
+                    : Icons.visibility_outlined),
+                onSuffixTap: () =>
+                    setState(() => _obscureSshPassword = !_obscureSshPassword),
+                textInputAction: TextInputAction.done,
+                onSubmitted: (_) => _submit(),
+              ),
             ],
-          ),
+            if (_error != null) ...[
+              const SizedBox(height: 12),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  _error!,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.error,
+                    fontSize: 12,
+                  ),
+                ),
+              ),
+            ],
+          ],
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: T('取消')),
-        FilledButton(onPressed: _submit, child: Text(isEditing ? '保存' : '添加')),
+        ZButton.outline(
+          height: kZDialogActionHeight,
+          minWidth: kZDialogActionMinWidth,
+          padding: kZDialogActionPadding,
+          onPressed: () => Navigator.pop(context),
+          child: T('取消'),
+        ),
+        ZButton(
+          height: kZDialogActionHeight,
+          minWidth: kZDialogActionMinWidth,
+          padding: kZDialogActionPadding,
+          onPressed: _submit,
+          child: Text(isEditing ? '保存' : '添加'),
+        ),
       ],
     );
   }

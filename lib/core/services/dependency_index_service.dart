@@ -53,7 +53,8 @@ class DependencyIndexService {
       await sftp.connect(server);
       final database = await db;
       for (final dir in ['mods', 'plugins']) {
-        final remotePath = '/${server.sshUser.contains('root') ? 'root' : 'home/${server.sshUser}'}/$dir';
+        final remotePath =
+            '/${server.sshUser.contains('root') ? 'root' : 'home/${server.sshUser}'}/$dir';
         List<SftpName> items;
         try {
           items = await sftp.listDir(remotePath);
@@ -67,17 +68,24 @@ class DependencyIndexService {
           final mtime = attr.modifyTime ?? 0;
           final rows = await database.query('mods',
               where: 'server_id = ? AND remote_path = ?',
-              whereArgs: [server.id, item.longname.isEmpty ? '$remotePath/${item.filename}' : '$remotePath/${item.filename}']);
+              whereArgs: [
+                server.id,
+                item.longname.isEmpty
+                    ? '$remotePath/${item.filename}'
+                    : '$remotePath/${item.filename}'
+              ]);
           if (rows.isNotEmpty) {
             final row = rows.first;
             if (row['size'] == size && row['mtime'] == mtime) {
               result.unchanged++;
               continue;
             }
-            await database.delete('mods', where: 'id = ?', whereArgs: [row['id']]);
+            await database
+                .delete('mods', where: 'id = ?', whereArgs: [row['id']]);
           }
           // 下载到临时文件解析元数据
-          final tmp = p.join((await getDatabasesPath()), 'tmp_${DateTime.now().millisecondsSinceEpoch}.jar');
+          final tmp = p.join((await getDatabasesPath()),
+              'tmp_${DateTime.now().millisecondsSinceEpoch}.jar');
           try {
             await sftp.download('$remotePath/${item.filename}', tmp);
             final meta = JarMetadata.parse(tmp);
@@ -102,7 +110,9 @@ class DependencyIndexService {
           }
         }
       }
-      result.total = (await database.query('mods', where: 'server_id = ?', whereArgs: [server.id])).length;
+      result.total = (await database
+              .query('mods', where: 'server_id = ?', whereArgs: [server.id]))
+          .length;
     } finally {
       await sftp.disconnect();
     }
@@ -120,7 +130,8 @@ class DependencyIndexService {
   /// 依赖树查询：返回 (该模组依赖的条目列表, 依赖它的条目列表, 缺失依赖 id 列表)。
   static Future<DependencyTree> queryTree(String serverId, String modId) async {
     final database = await db;
-    final all = (await database.query('mods', where: 'server_id = ?', whereArgs: [serverId]))
+    final all = (await database
+            .query('mods', where: 'server_id = ?', whereArgs: [serverId]))
         .map(IndexedMod.fromRow)
         .toList();
 
@@ -129,20 +140,28 @@ class DependencyIndexService {
       orElse: () => all.first,
     );
     final knownIds = {for (final m in all) m.modId: m};
-    final missing = self.depends.where((d) => !knownIds.containsKey(_norm(d))).toList();
+    final missing =
+        self.depends.where((d) => !knownIds.containsKey(_norm(d))).toList();
 
     final dependsOn = <IndexedMod>[];
     for (final d in self.depends) {
       final hit = knownIds[_norm(d)];
       if (hit != null) dependsOn.add(hit);
     }
-    final dependents = all.where((m) => m.depends.any((d) => _norm(d) == _norm(self.modId))).toList();
-    return DependencyTree(mod: self, dependsOn: dependsOn, dependents: dependents, missing: missing);
+    final dependents = all
+        .where((m) => m.depends.any((d) => _norm(d) == _norm(self.modId)))
+        .toList();
+    return DependencyTree(
+        mod: self,
+        dependsOn: dependsOn,
+        dependents: dependents,
+        missing: missing);
   }
 
   /// 检测版本冲突 / 重复 jar：同一 modId 出现多个版本。
   static Future<List<DuplicateGroup>> findDuplicates(String serverId) async {
-    final all = (await (await db).query('mods', where: 'server_id = ?', whereArgs: [serverId]))
+    final all = (await (await db)
+            .query('mods', where: 'server_id = ?', whereArgs: [serverId]))
         .map(IndexedMod.fromRow)
         .toList();
     final groups = <String, List<IndexedMod>>{};
@@ -158,7 +177,8 @@ class DependencyIndexService {
   static String _norm(String s) => s.trim().toLowerCase();
 
   static Future<void> clearServer(String serverId) async {
-    await (await db).delete('mods', where: 'server_id = ?', whereArgs: [serverId]);
+    await (await db)
+        .delete('mods', where: 'server_id = ?', whereArgs: [serverId]);
   }
 }
 
@@ -168,7 +188,8 @@ class SyncResult {
   int unchanged = 0;
   int total = 0;
   @override
-  String toString() => S.f('新增 {0} · 更新 {1} · 未变化 {2} · 共 {3} 条', [added, updated, unchanged, total]);
+  String toString() => S.f('新增 {0} · 更新 {1} · 未变化 {2} · 共 {3} 条',
+      [added, updated, unchanged, total]);
 }
 
 class IndexedMod {

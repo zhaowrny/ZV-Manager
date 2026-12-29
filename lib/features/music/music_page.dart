@@ -66,7 +66,7 @@ class _MusicPageState extends State<MusicPage> {
       appBar: ZAppBar(
         title: T('音乐'),
         actions: [
-          IconButton(
+          ZIconButton(
             tooltip: S.t('重新扫描'),
             icon: const Icon(Icons.refresh),
             onPressed: mp.loading ? null : () => mp.scan(),
@@ -78,17 +78,10 @@ class _MusicPageState extends State<MusicPage> {
           // 搜索框
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-            child: TextField(
+            child: ZSearchBar(
               controller: _search,
+              placeholder: S.t('搜索歌曲 / 歌手 / 专辑'),
               onChanged: (v) => mp.setQuery(v),
-              decoration: InputDecoration(
-                hintText: S.t('搜索歌曲 / 歌手 / 专辑'),
-                prefixIcon: const Icon(Icons.search),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                contentPadding: const EdgeInsets.symmetric(vertical: 10),
-              ),
             ),
           ),
 
@@ -132,7 +125,7 @@ class _MusicPageState extends State<MusicPage> {
                     ?.copyWith(color: st.subColor),
               ),
               const SizedBox(height: 20),
-              FilledButton.icon(
+              ZButton.icon(
                 onPressed: () => mp.requestPermission(),
                 icon: const Icon(Icons.lock_open),
                 label: Text(S.t('授予权限')),
@@ -159,7 +152,7 @@ class _MusicPageState extends State<MusicPage> {
               style: TextStyle(color: st.subColor),
             ),
             if (mp.query.isEmpty)
-              TextButton.icon(
+              ZButton.outlineIcon(
                 onPressed: () => mp.scan(),
                 icon: const Icon(Icons.refresh),
                 label: Text(S.t('重新扫描')),
@@ -236,7 +229,7 @@ class _MusicPageState extends State<MusicPage> {
       margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
       padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
       decoration: BoxDecoration(
-        color: kZGlass ? st.panelColor : scheme.surfaceContainerHigh,
+        color: zGlassOf(context) ? st.panelColor : scheme.surfaceContainerHigh,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: st.borderColor),
         boxShadow: [
@@ -267,7 +260,7 @@ class _MusicPageState extends State<MusicPage> {
                 '${_fmtMs(stt.positionMs)} / ${_fmtMs(stt.durationMs)}',
                 style: TextStyle(fontSize: 11, color: st.subColor),
               ),
-              IconButton(
+              ZIconButton(
                 tooltip: _loopLabel(stt.loopMode),
                 icon: Icon(_loopIcon(stt.loopMode), size: 18),
                 onPressed: () {
@@ -293,7 +286,7 @@ class _MusicPageState extends State<MusicPage> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
-              IconButton(
+              ZIconButton(
                 icon: const Icon(Icons.skip_previous),
                 onPressed: () => mp.prev(),
               ),
@@ -302,7 +295,7 @@ class _MusicPageState extends State<MusicPage> {
                   color: kZAccent,
                   shape: BoxShape.circle,
                 ),
-                child: IconButton(
+                child: ZIconButton(
                   icon: Icon(
                     stt.playing ? Icons.pause : Icons.play_arrow,
                     color: Colors.white,
@@ -310,7 +303,7 @@ class _MusicPageState extends State<MusicPage> {
                   onPressed: () => mp.toggle(),
                 ),
               ),
-              IconButton(
+              ZIconButton(
                 icon: const Icon(Icons.skip_next),
                 onPressed: () => mp.next(),
               ),

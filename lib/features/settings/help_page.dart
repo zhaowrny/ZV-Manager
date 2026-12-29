@@ -24,6 +24,8 @@ class HelpPage extends StatelessWidget {
         backgroundColor: hasWallpaper ? Colors.transparent : null,
       ),
       body: ListView(
+        // 面板内含玻璃：关闭列表项默认 RepaintBoundary
+        addRepaintBoundaries: false,
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
         children: [
           _Intro(style: st),
@@ -195,8 +197,9 @@ class _TutorialPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final textColor =
-        style.hasWallpaper ? Colors.white.withValues(alpha: 0.92) : scheme.onSurface;
+    final textColor = style.hasWallpaper
+        ? Colors.white.withValues(alpha: 0.92)
+        : scheme.onSurface;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),

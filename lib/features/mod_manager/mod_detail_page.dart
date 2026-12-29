@@ -16,6 +16,8 @@ class ModDetailPage extends StatelessWidget {
     return Scaffold(
       appBar: ZAppBar(title: Text(file.fileName)),
       body: ListView(
+        // 面板内含玻璃：关闭列表项默认 RepaintBoundary
+        addRepaintBoundaries: false,
         padding: const EdgeInsets.all(16),
         children: [
           ZPanel(
@@ -43,9 +45,7 @@ class ModDetailPage extends StatelessWidget {
           else
             Wrap(
               spacing: 6,
-              children: meta.depends
-                  .map((d) => Chip(label: Text(d)))
-                  .toList(),
+              children: meta.depends.map((d) => Chip(label: Text(d))).toList(),
             ),
           const SizedBox(height: 12),
           T('软依赖', style: Theme.of(context).textTheme.titleMedium),
@@ -53,7 +53,10 @@ class ModDetailPage extends StatelessWidget {
           if (meta.softDepends.isEmpty)
             T('无')
           else
-            Wrap(spacing: 6, children: meta.softDepends.map((d) => Chip(label: Text(d))).toList()),
+            Wrap(
+                spacing: 6,
+                children:
+                    meta.softDepends.map((d) => Chip(label: Text(d))).toList()),
         ],
       ),
     );
@@ -65,7 +68,10 @@ class ModDetailPage extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SizedBox(width: 96, child: Text(k, style: const TextStyle(fontWeight: FontWeight.w600))),
+            SizedBox(
+                width: 96,
+                child: Text(k,
+                    style: const TextStyle(fontWeight: FontWeight.w600))),
             Expanded(child: Text(v)),
           ],
         ),

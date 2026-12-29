@@ -1,3 +1,4 @@
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -10,7 +11,7 @@ import 'providers/theme_provider.dart';
 import 'providers/language_provider.dart';
 import 'providers/wallpaper_provider.dart';
 
-void main() {
+void main() async {
   // 只做最少的事：绑定引擎 -> 立刻 runApp。
   //
   // 原实现是 `main() async` 里串行 await 三个 Provider 的加载，
@@ -18,7 +19,21 @@ void main() {
   // runApp 就永远不会执行 —— 用户看到的就是一直白屏。
   // 现在把所有 I/O 挪进 App 内部的启动流程，并带超时保护。
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const Bootstrap());
+
+  // 预热液态玻璃 shader（可选，避免首帧先画一帧降级材质）。
+  // Android 的 auto 模式会跳过预加载，不会拖慢冷启动。
+  await LiquidGlassWidgets.initialize();
+
+  runApp(
+    LiquidGlassWidgets.wrap(
+      child: const Bootstrap(),
+      // 弱机自动把 premium 限制到可承受的档位，避免掉帧
+      adaptiveQuality: true,
+      theme: const GlassThemeData.ios27(),
+      // 让玻璃材质的明暗跟随应用自己的 ThemeMode，而不是系统亮度
+      brightnessResolver: (context) => Theme.of(context).brightness,
+    ),
+  );
 }
 
 /// 启动壳。

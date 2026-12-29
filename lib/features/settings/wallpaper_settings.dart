@@ -50,7 +50,8 @@ class WallpaperSettings extends StatelessWidget {
                         Icon(Icons.wallpaper, size: 48, color: Colors.grey),
                         SizedBox(height: 8),
                         T('当前为默认壁纸', style: TextStyle(color: Colors.grey)),
-                        T('点击下方「选择图片」自定义', style: TextStyle(color: Colors.grey, fontSize: 12)),
+                        T('点击下方「选择图片」自定义',
+                            style: TextStyle(color: Colors.grey, fontSize: 12)),
                       ],
                     ),
                   )
@@ -60,7 +61,10 @@ class WallpaperSettings extends StatelessWidget {
                       children: [
                         Icon(Icons.check_circle, size: 48, color: Colors.white),
                         SizedBox(height: 8),
-                        T('自定义壁纸已应用', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+                        T('自定义壁纸已应用',
+                            style: TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w600)),
                       ],
                     ),
                   ),
@@ -68,11 +72,13 @@ class WallpaperSettings extends StatelessWidget {
           const SizedBox(height: 24),
 
           // 选择图片
-          T('选择壁纸', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+          T('选择壁纸',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
           const SizedBox(height: 4),
-          T('从相册选择图片作为应用背景', style: TextStyle(fontSize: 12, color: Colors.grey)),
+          T('从相册选择图片作为应用背景',
+              style: TextStyle(fontSize: 12, color: Colors.grey)),
           const SizedBox(height: 12),
-          FilledButton.icon(
+          ZButton.icon(
             onPressed: () async {
               final picker = ImagePicker();
               final image = await picker.pickImage(source: ImageSource.gallery);
@@ -84,7 +90,8 @@ class WallpaperSettings extends StatelessWidget {
                   await provider.setCustomWallpaper(savedPath);
                   if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: T('壁纸已更新'), backgroundColor: Colors.green),
+                      const SnackBar(
+                          content: T('壁纸已更新'), backgroundColor: Colors.green),
                     );
                   }
                 }
@@ -92,40 +99,37 @@ class WallpaperSettings extends StatelessWidget {
             },
             icon: const Icon(Icons.photo_library),
             label: T('选择图片'),
-            style: FilledButton.styleFrom(
-              padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 24),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            ),
+            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 24),
           ),
           const SizedBox(height: 24),
 
           // 重置
-          T('重置壁纸', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+          T('重置壁纸',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
           const SizedBox(height: 4),
           T('恢复默认壁纸', style: TextStyle(fontSize: 12, color: Colors.grey)),
           const SizedBox(height: 12),
-          OutlinedButton.icon(
+          ZButton.outlineIcon(
             onPressed: () {
               _showResetDialog(context, provider);
             },
             icon: const Icon(Icons.restore),
             label: T('恢复默认'),
-            style: OutlinedButton.styleFrom(
-              padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 24),
-              side: const BorderSide(color: Colors.red),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            ),
+            color: Colors.red,
+            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 24),
           ),
         ],
       ),
     );
   }
 
-  Future<String?> _saveFileToAssets(BuildContext context, String sourcePath) async {
+  Future<String?> _saveFileToAssets(
+      BuildContext context, String sourcePath) async {
     try {
       final dir = await getApplicationDocumentsDirectory();
       final ext = sourcePath.split('.').last;
-      final fileName = 'background_image_${DateTime.now().millisecondsSinceEpoch}.$ext';
+      final fileName =
+          'background_image_${DateTime.now().millisecondsSinceEpoch}.$ext';
       final destPath = '${dir.path}/$fileName';
 
       final file = File(sourcePath);
@@ -146,7 +150,8 @@ class WallpaperSettings extends StatelessWidget {
   }
 
   /// 删除应用目录下除 [keep] 之外的壁纸文件。
-  Future<void> _cleanupOldWallpapers(String dirPath, {required String keep}) async {
+  Future<void> _cleanupOldWallpapers(String dirPath,
+      {required String keep}) async {
     try {
       final dir = Directory(dirPath);
       if (!dir.existsSync()) return;
@@ -165,25 +170,32 @@ class WallpaperSettings extends StatelessWidget {
   void _showResetDialog(BuildContext context, WallpaperProvider provider) {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => ZDialog(
         title: T('确认重置'),
         content: T('确定要恢复默认壁纸吗？'),
         actions: [
-          TextButton(
+          ZButton.outline(
+            height: kZDialogActionHeight,
+            minWidth: kZDialogActionMinWidth,
+            padding: kZDialogActionPadding,
             onPressed: () => Navigator.pop(context),
             child: T('取消'),
           ),
-          FilledButton(
+          ZButton(
+            height: kZDialogActionHeight,
+            minWidth: kZDialogActionMinWidth,
+            padding: kZDialogActionPadding,
             onPressed: () async {
               await provider.resetWallpaper();
               if (context.mounted) {
                 Navigator.pop(context);
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: T('已恢复默认壁纸'), backgroundColor: Colors.green),
+                  const SnackBar(
+                      content: T('已恢复默认壁纸'), backgroundColor: Colors.green),
                 );
               }
             },
-            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            color: Colors.red,
             child: T('重置'),
           ),
         ],

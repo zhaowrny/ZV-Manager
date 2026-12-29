@@ -25,6 +25,25 @@ import 'providers/rcon_provider.dart';
 import 'core/services/server_monitor_service.dart';
 import 'features/dashboard/server_picker_bar.dart';
 
+/// 全局滚动行为：禁用 Android M3 的拉伸 overscroll 效果。
+///
+/// `StretchingOverscrollIndicator` 在 Impeller 下会用 `ImageFiltered`（shader
+/// filter）把整个滚动区域包成一层离屏滤镜；页面里的液态玻璃依赖
+/// `BackdropFilter` 采样背景，两者嵌套时玻璃面板会渲染成黑块（Flutter 已知
+/// 限制，见 flutter/flutter#138940）。这里退回无指示器，保证滚动/回弹时玻璃正常。
+class ZScrollBehavior extends MaterialScrollBehavior {
+  const ZScrollBehavior();
+
+  @override
+  Widget buildOverscrollIndicator(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) {
+    return child;
+  }
+}
+
 /// 全局导航 Key
 final navigatorKey = GlobalKey<NavigatorState>();
 
@@ -151,6 +170,7 @@ class ZVManagerAppState extends State<ZVManagerApp> {
             title: 'ZV Manager',
             debugShowCheckedModeBanner: false,
             navigatorKey: navigatorKey,
+            scrollBehavior: const ZScrollBehavior(),
             // 玻璃模式下把所有页面底色让出来，否则不透明 Scaffold 会把
             // 后面的背景光/壁纸挡住，模糊也就无从谈起
             theme: kZGlass
@@ -177,33 +197,37 @@ class ZVManagerAppState extends State<ZVManagerApp> {
               child ??= const SizedBox.shrink();
               final hasWallpaper =
                   context.watch<WallpaperProvider>().hasWallpaper;
+              kZHasWallpaper = hasWallpaper;
               final glowOn = context.watch<GlowProvider>().enabled;
-              return BackgroundWidget(
-                key: backgroundWidgetKey,
-                child: Stack(
-                  children: [
-                    // 液态玻璃 + 无壁纸时铺一层背景光：
-                    // 没有它，BackdropFilter 磨的是一整块纯色，观感等于没开
-                    if (kZGlass && !hasWallpaper)
-                      const Positioned.fill(child: GlassBackdrop()),
-                    // 光晕：跟随主题色的柔和氛围光，置于页面内容之下
-                    if (glowOn)
-                      Positioned.fill(
-                        child: GlowOverlay(seed: kZAccent),
-                      ),
-                    child,
-                    // 新增：用户守则弹窗
-                    if (widget.booted && _isReady && _showAgreement)
-                      Positioned.fill(
-                        child: Container(
-                          // withOpacity 在新版 Flutter 已废弃，统一用 withValues
-                          color: Colors.black.withValues(alpha: 0.6),
-                          child: Center(
-                            child: UserAgreementDialog(onAgree: _onAgree),
+              return ZGlassModeScope(
+                enabled: kZGlass,
+                child: BackgroundWidget(
+                  key: backgroundWidgetKey,
+                  child: Stack(
+                    children: [
+                      // 液态玻璃 + 无壁纸时铺一层背景光：
+                      // 没有它，BackdropFilter 磨的是一整块纯色，观感等于没开
+                      if (kZGlass && !hasWallpaper)
+                        const Positioned.fill(child: GlassBackdrop()),
+                      // 光晕：跟随主题色的柔和氛围光，置于页面内容之下
+                      if (glowOn)
+                        Positioned.fill(
+                          child: GlowOverlay(seed: kZAccent),
+                        ),
+                      child,
+                      // 新增：用户守则弹窗
+                      if (widget.booted && _isReady && _showAgreement)
+                        Positioned.fill(
+                          child: Container(
+                            // withOpacity 在新版 Flutter 已废弃，统一用 withValues
+                            color: Colors.black.withValues(alpha: 0.6),
+                            child: Center(
+                              child: UserAgreementDialog(onAgree: _onAgree),
+                            ),
                           ),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
               );
             },

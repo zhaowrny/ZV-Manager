@@ -140,8 +140,9 @@ class _TabletRail extends StatelessWidget {
     final bg = hasWallpaper
         ? Colors.black.withValues(alpha: 0.28)
         : scheme.surfaceContainerLow;
-    final indicator =
-        hasWallpaper ? Colors.white.withValues(alpha: 0.18) : scheme.primaryContainer;
+    final indicator = hasWallpaper
+        ? Colors.white.withValues(alpha: 0.18)
+        : scheme.primaryContainer;
 
     return NavigationRail(
       backgroundColor: bg,
@@ -298,7 +299,9 @@ class _ConsoleTabState extends State<_ConsoleTab> {
             );
           }
           return ConsolePage(
-              rconClient: snap.data!, bottom: _switch(), isBedrock: server.isBedrock);
+              rconClient: snap.data!,
+              bottom: _switch(),
+              isBedrock: server.isBedrock);
         },
       );
     }
@@ -331,19 +334,15 @@ class _ConsoleModeSwitch extends StatelessWidget
     return SizedBox(
       height: _height,
       child: Center(
-        child: SegmentedButton<int>(
-          segments: const [
-            ButtonSegment(value: 0, label: T('控制台')),
-            ButtonSegment(value: 1, label: T('终端')),
+        child: ZSegmentedControl<int>(
+          segments: [
+            ZSegmentOption(value: 0, label: S.t('控制台')),
+            ZSegmentOption(value: 1, label: S.t('终端')),
           ],
-          selected: {value},
-          showSelectedIcon: false,
-          onSelectionChanged: (selection) => onChanged(selection.first),
-          style: SegmentedButton.styleFrom(
-            visualDensity: VisualDensity.compact,
-            textStyle:
-                const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
-          ),
+          selected: value,
+          onChanged: onChanged,
+          height: 36,
+          textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
         ),
       ),
     );

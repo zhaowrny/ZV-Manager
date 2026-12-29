@@ -61,16 +61,18 @@ class _DependencyTreePageState extends State<DependencyTreePage> {
   }
 
   Future<void> _showTree(IndexedMod mod) async {
-    final tree = await DependencyIndexService.queryTree(widget.server.id, mod.modId);
+    final tree =
+        await DependencyIndexService.queryTree(widget.server.id, mod.modId);
     if (!mounted) return;
-    showModalBottomSheet(
+    showZSheet(
       context: context,
       builder: (_) => SafeArea(
         child: ListView(
           shrinkWrap: true,
           padding: const EdgeInsets.all(16),
           children: [
-            Text('${tree.mod.name ?? tree.mod.fileName} ${tree.mod.version ?? ''}',
+            Text(
+                '${tree.mod.name ?? tree.mod.fileName} ${tree.mod.version ?? ''}',
                 style: Theme.of(context).textTheme.titleMedium),
             const Divider(),
             T('该模组依赖：'),
@@ -78,24 +80,29 @@ class _DependencyTreePageState extends State<DependencyTreePage> {
                   icon: Icons.link,
                   title: '${m.name ?? m.fileName} ${m.version ?? ''}',
                 )),
-            if (tree.dependsOn.isEmpty) T('无', style: TextStyle(color: Colors.grey)),
+            if (tree.dependsOn.isEmpty)
+              T('无', style: TextStyle(color: Colors.grey)),
             const SizedBox(height: 8),
             T('被以下模组依赖：'),
             ...tree.dependents.map((m) => ZSheetRow(
                   icon: Icons.link,
                   title: '${m.name ?? m.fileName} ${m.version ?? ''}',
                 )),
-            if (tree.dependents.isEmpty) T('无', style: TextStyle(color: Colors.grey)),
+            if (tree.dependents.isEmpty)
+              T('无', style: TextStyle(color: Colors.grey)),
             if (tree.missing.isNotEmpty) ...[
               const SizedBox(height: 8),
               T('缺失依赖（可一键补齐）：',
-                  style: TextStyle(color: Colors.red, fontWeight: FontWeight.w600)),
+                  style: TextStyle(
+                      color: Colors.red, fontWeight: FontWeight.w600)),
               ...tree.missing.map((d) => ZSheetRow(
                     icon: Icons.warning_amber_rounded,
                     danger: true,
                     title: d,
-                    trailing: TextButton(
+                    trailing: ZButton.outline(
                       onPressed: () => _fetchMissing(d),
+                      height: 34,
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
                       child: T('从 Modrinth 补齐'),
                     ),
                   )),
@@ -116,15 +123,21 @@ class _DependencyTreePageState extends State<DependencyTreePage> {
       if (versions.isEmpty) throw S.t('该项目没有可用版本');
       final v = versions.first;
       if (v.files.isEmpty) throw S.t('没有可用文件');
-      final primary = v.files.firstWhere((f) => f['primary'] == true, orElse: () => v.files.first);
-      await dp.download(url: primary['url'], fileName: primary['filename'], projectType: 'mod');
+      final primary = v.files
+          .firstWhere((f) => f['primary'] == true, orElse: () => v.files.first);
+      await dp.download(
+          url: primary['url'],
+          fileName: primary['filename'],
+          projectType: 'mod');
       if (mounted) {
         Navigator.pop(context);
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(S.f('已下载 {0}（{1}）', [name, v.versionNumber]))));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(S.f('已下载 {0}（{1}）', [name, v.versionNumber]))));
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(S.f('补齐失败：{0}', [e]))));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(S.f('补齐失败：{0}', [e]))));
       }
     }
   }
@@ -132,25 +145,28 @@ class _DependencyTreePageState extends State<DependencyTreePage> {
   Future<void> _checkDuplicates() async {
     final dups = await DependencyIndexService.findDuplicates(widget.server.id);
     if (!mounted) return;
-    showModalBottomSheet(
+    showZSheet(
       context: context,
       builder: (_) => SafeArea(
         child: ListView(
           shrinkWrap: true,
           padding: const EdgeInsets.all(16),
           children: [
-            Text(S.t('版本冲突 / 重复 jar'), style: Theme.of(context).textTheme.titleMedium),
+            Text(S.t('版本冲突 / 重复 jar'),
+                style: Theme.of(context).textTheme.titleMedium),
             const Divider(),
             if (dups.isEmpty) T('未发现重复'),
             ...dups.map((g) => ExpansionTile(
                   title: Text(g.modId,
-                      style: const TextStyle(color: Colors.orange, fontWeight: FontWeight.w600)),
+                      style: const TextStyle(
+                          color: Colors.orange, fontWeight: FontWeight.w600)),
                   subtitle: Text(S.f('{0} 个版本共存', [g.items.length])),
                   children: g.items
                       .map((m) => ZSheetRow(
                             icon: Icons.description_outlined,
                             title: m.fileName,
-                            subtitle: '${m.version ?? S.t('未知')} · ${m.remotePath}',
+                            subtitle:
+                                '${m.version ?? S.t('未知')} · ${m.remotePath}',
                           ))
                       .toList(),
                 )),
@@ -166,7 +182,7 @@ class _DependencyTreePageState extends State<DependencyTreePage> {
       appBar: ZAppBar(
         title: T('依赖仓库'),
         actions: [
-          IconButton(
+          ZIconButton(
             icon: const Icon(Icons.rule),
             tooltip: S.t('重复检测'),
             onPressed: _checkDuplicates,
@@ -180,11 +196,15 @@ class _DependencyTreePageState extends State<DependencyTreePage> {
             child: Row(
               children: [
                 Expanded(
-                  child: Text(_syncInfo ?? '点击「同步」增量扫描服务器 mods/plugins 并建立依赖索引'),
+                  child:
+                      Text(_syncInfo ?? '点击「同步」增量扫描服务器 mods/plugins 并建立依赖索引'),
                 ),
-                FilledButton.icon(
+                ZButton.icon(
                   icon: _syncing
-                      ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2))
                       : const Icon(Icons.sync),
                   label: T('同步'),
                   onPressed: _syncing ? null : _sync,
@@ -217,7 +237,11 @@ class _DependencyTreePageState extends State<DependencyTreePage> {
                           return ZSheetRow(
                             icon: Icons.inventory_2_outlined,
                             title: '${m.name ?? m.fileName} ${m.version ?? ''}',
-                            subtitle: S.f('{0} · 依赖 {1} · 软依赖 {2}', [m.fileName, m.depends.length, m.softDepends.length]),
+                            subtitle: S.f('{0} · 依赖 {1} · 软依赖 {2}', [
+                              m.fileName,
+                              m.depends.length,
+                              m.softDepends.length
+                            ]),
                             onTap: () => _showTree(m),
                           );
                         },

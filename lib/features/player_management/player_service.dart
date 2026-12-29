@@ -41,17 +41,22 @@ class PlayerService {
     final playerSection = cleaned.split(RegExp(r'[:：]')).last.trim();
     if (playerSection.isEmpty) return [];
 
-    return playerSection.split(', ').map((entry) {
-      final entryTrimmed = entry.trim();
-      if (entryTrimmed.isEmpty) return null;
-      // 兼容全角（ ）与半角（()）括号
-      final match = RegExp(r'(.+?)[（(]([^（）()]+)[）)]').firstMatch(entryTrimmed);
-      if (match == null) return null;
-      return PlayerInfo(
-        name: match.group(1)!.trim(),
-        uuid: match.group(2)!.trim(),
-      );
-    }).whereType<PlayerInfo>().toList();
+    return playerSection
+        .split(', ')
+        .map((entry) {
+          final entryTrimmed = entry.trim();
+          if (entryTrimmed.isEmpty) return null;
+          // 兼容全角（ ）与半角（()）括号
+          final match =
+              RegExp(r'(.+?)[（(]([^（）()]+)[）)]').firstMatch(entryTrimmed);
+          if (match == null) return null;
+          return PlayerInfo(
+            name: match.group(1)!.trim(),
+            uuid: match.group(2)!.trim(),
+          );
+        })
+        .whereType<PlayerInfo>()
+        .toList();
   }
 
   /// 基岩版 `list` 只返回玩家名，不含 UUID：

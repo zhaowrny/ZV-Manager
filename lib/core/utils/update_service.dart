@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 
 import '../l10n/strings.dart';
 import '../widgets/update_dialog.dart';
+import '../widgets/z_widgets.dart';
 import 'update_info.dart';
 
 export 'update_info.dart';
@@ -165,11 +166,14 @@ class UpdateService {
     if (!hasUpdate) {
       showDialog<void>(
         context: context,
-        builder: (dialogContext) => AlertDialog(
+        builder: (dialogContext) => ZDialog(
           title: Text(S.t('已是最新')),
           content: Text(S.f('当前版本 {0} 已是最新', [currentVersion])),
           actions: [
-            TextButton(
+            ZButton.outline(
+              height: kZDialogActionHeight,
+              minWidth: kZDialogActionMinWidth,
+              padding: kZDialogActionPadding,
               onPressed: () => Navigator.of(dialogContext).pop(),
               child: T('关闭'),
             ),
@@ -230,7 +234,7 @@ class UpdateService {
         barrierDismissible: false,
         builder: (_) => PopScope(
           canPop: false,
-          child: AlertDialog(
+          child: ZDialog(
             title: T('正在下载更新'),
             content: ValueListenableBuilder<double?>(
               valueListenable: progress,

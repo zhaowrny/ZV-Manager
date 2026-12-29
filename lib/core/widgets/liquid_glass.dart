@@ -1,264 +1,74 @@
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Apple 风格液态玻璃壳（Liquid Glass）。
+export 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
+    show GlassQuality;
+
+/// 全站液态玻璃表面（基于 `liquid_glass_widgets` 的 fragment shader）。
 ///
-/// 苹果 Liquid Glass 的观感由多层叠加的光学效果构成，这里逐层还原：
-///  1. 通透玻璃体 —— 左上微亮、右下微暗，靠调用方的背景模糊透出内容；
-///  2. 顶部入射光 —— 顶边向下渐隐的柔和亮带，模拟光从上方入射；
-///  3. 镜面高光带 —— 一条常驻的斜向窄亮带，模拟玻璃表面的镜面反射；
-///  4. 边缘色散 —— 青 / 品红 / 暖白三道错位描边，模拟厚玻璃边缘的分色
-///     （这是苹果液态玻璃最标志性、也最容易被忽略的一层）；
-///  5. 透镜聚光 —— 扫角渐变描边，左上亮、右下暗，形成厚玻璃边缘；
-///  6. 内侧厚度暗边 —— 让玻璃看起来有实体厚度而非一张半透明纸；
-///  7. 流动高光 —— 入场时斜向扫过一次，模拟光泽流动。
+/// 旧实现只是在 `BackdropFilter` 高斯模糊上叠渐变/描边，没有折射；
+/// 现在由库负责圆角裁切、背景采样、边缘折射、色散与镜面高光，
+/// 调用方**不要再自己包 `BackdropFilter`**，否则会重复采样背景浪费 GPU。
 ///
-/// 说明：Flutter 的 BackdropFilter 只接受 ImageFilter，无法对背景做非线性
-/// 位移折射（那需要 fragment shader 作为 backdrop 输入，标准 API 不支持）。
-/// 因此这里聚焦可稳定还原的「色散 + 镜面 + 透镜边缘 + 厚度」，
-/// 与苹果静态观感一致，且兼容 Flutter 3.24 稳定 API、无需平台通道。
-class LiquidGlass extends StatefulWidget {
+/// 质量档位：全站统一用最高画质 [GlassQuality.premium]（Impeller 下完整折射 +
+/// 色散 + 霜化），非 Impeller 后端（Skia / Web / 旧 Android）库会自动降级；
+/// `LiquidGlassWidgets.wrap(adaptiveQuality: true)` 仍会在弱机上兜底降档。
+///
+/// **放在 ListView / GridView 里时必须给列表设 `addRepaintBoundaries: false`**：
+/// 列表默认会给每个 item 自动包一层 RepaintBoundary，滚动收尾时该独立图层里的
+/// backdrop 采样拿不到真实背景，玻璃会短暂退化成纯染色面板（约半秒后恢复）。
+class LiquidGlass extends StatelessWidget {
   final Widget child;
+
+  /// 圆角；四个角传 `BorderRadius.zero` 表示直角（通栏顶栏）。
   final BorderRadius borderRadius;
 
-  /// 玻璃染色底色（来自 ZStyle.panelColor）。
-  final Color tint;
+  /// 玻璃染色底色（来自 `ZStyle.panelColor`）。
+  ///
+  /// 传 null 时使用库校准的 iOS 27 中性玻璃色（随亮/暗主题变化），
+  /// 适合弹窗、弹层这类需要保持系统配色的表面。
+  final Color? tint;
 
-  /// 边缘高光基色（通常来自 ZStyle.borderColor）。
-  final Color edgeColor;
+  /// 自定义形状（例如 `LiquidOval()` 做圆形按钮、
+  /// `LiquidVerticalRoundedSuperellipse` 做顶部圆角的底部弹层）。
+  /// 传入时覆盖 [borderRadius]。
+  final LiquidShape? shape;
 
-  /// 是否播放一次入场流动高光。
-  final bool animateSheen;
+  /// 渲染档位，默认 [GlassQuality.premium]。
+  final GlassQuality quality;
 
   const LiquidGlass({
     super.key,
     required this.child,
-    required this.borderRadius,
-    required this.tint,
-    required this.edgeColor,
-    this.animateSheen = true,
+    this.borderRadius = BorderRadius.zero,
+    this.tint,
+    this.shape,
+    this.quality = GlassQuality.premium,
   });
 
-  @override
-  State<LiquidGlass> createState() => _LiquidGlassState();
-}
-
-class _LiquidGlassState extends State<LiquidGlass>
-    with SingleTickerProviderStateMixin {
-  AnimationController? _ctrl;
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.animateSheen) {
-      _ctrl = AnimationController(
-        vsync: this,
-        duration: const Duration(milliseconds: 1150),
-      )..forward();
-    }
-  }
-
-  @override
-  void didUpdateWidget(LiquidGlass oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.animateSheen && !oldWidget.animateSheen) {
-      _ctrl ??= AnimationController(
-        vsync: this,
-        duration: const Duration(milliseconds: 1150),
-      );
-      _ctrl!.forward(from: 0);
-    }
-  }
-
-  @override
-  void dispose() {
-    _ctrl?.dispose();
-    super.dispose();
+  LiquidShape get _shape {
+    if (shape != null) return shape!;
+    final r = borderRadius.topLeft.x;
+    if (r <= 0) return const LiquidRoundedRectangle(borderRadius: 0);
+    return LiquidRoundedSuperellipse(borderRadius: r);
   }
 
   @override
   Widget build(BuildContext context) {
-    final sheen = _ctrl?.value ?? 0.0;
-    return CustomPaint(
-      painter: _LiquidGlassPainter(
-        radius: widget.borderRadius,
-        tint: widget.tint,
-        edge: widget.edgeColor,
-        sheen: sheen,
-      ),
-      child: widget.child,
+    // 用库校准过的 iOS 27 预设（厚度/折射/霜化/边缘高光），有 tint 时换成
+    // 应用自己的面板色，保证明暗两种主题下观感与库的标定一致。
+    var settings = LiquidGlassSettings.ios27(context).copyWith(
+      chromaticAberration: 0.03,
+    );
+    if (tint != null) {
+      settings = settings.copyWith(glassColor: tint);
+    }
+    return AdaptiveGlass(
+      shape: _shape,
+      settings: settings,
+      quality: quality,
+      useOwnLayer: true,
+      child: child,
     );
   }
-}
-
-class _LiquidGlassPainter extends CustomPainter {
-  final BorderRadius radius;
-  final Color tint;
-  final Color edge;
-  final double sheen;
-
-  // 色散三色：冷青、品红、暖白，错位叠出玻璃边缘的分色。
-  static const Color _cyan = Color(0xFF6FE3FF);
-  static const Color _magenta = Color(0xFFFF8FD8);
-  static const Color _warm = Color(0xFFFFF4E2);
-
-  _LiquidGlassPainter({
-    required this.radius,
-    required this.tint,
-    required this.edge,
-    required this.sheen,
-  });
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (size.isEmpty) return;
-    final rect = Offset.zero & size;
-    final rrect = radius.toRRect(rect);
-
-    // 1) 通透玻璃体：左上微亮 → 右下微暗，形成厚度感。
-    final body = Paint()
-      ..shader = LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [
-          Color.alphaBlend(edge.withValues(alpha: 0.16), tint),
-          tint,
-          Color.alphaBlend(Colors.black.withValues(alpha: 0.12), tint),
-        ],
-        stops: const [0.0, 0.52, 1.0],
-      ).createShader(rect);
-    canvas.drawRRect(rrect, body);
-
-    canvas.save();
-    canvas.clipRRect(rrect);
-
-    // 2) 顶部入射光：顶边亮、向下渐隐的柔和亮带。
-    final topLight = Paint()
-      ..shader = LinearGradient(
-        begin: Alignment.topCenter,
-        end: const Alignment(0, 0.72),
-        colors: [
-          edge.withValues(alpha: 0.52),
-          edge.withValues(alpha: 0.14),
-          edge.withValues(alpha: 0),
-        ],
-        stops: const [0.0, 0.42, 1.0],
-      ).createShader(rect);
-    canvas.drawRect(rect, topLight);
-
-    // 3) 镜面高光带：一条常驻的斜向窄亮带，模拟玻璃表面的镜面反射。
-    //    苹果玻璃即使静止，表面也有一道柔和反光，而非纯色块。
-    final specular = Paint()
-      ..shader = LinearGradient(
-        begin: const Alignment(-1.1, -1),
-        end: const Alignment(0.6, 1),
-        colors: [
-          Colors.white.withValues(alpha: 0),
-          Colors.white.withValues(alpha: 0.13),
-          Colors.white.withValues(alpha: 0.03),
-          Colors.white.withValues(alpha: 0),
-        ],
-        stops: const [0.0, 0.36, 0.58, 1.0],
-      ).createShader(rect);
-    canvas.drawRect(rect, specular);
-
-    // 4) 流动高光：一条更亮的斜向窄带，入场时扫过一次。
-    if (sheen > 0 && sheen < 1) {
-      final p = sheen * 1.8 - 0.4;
-      final band = Paint()
-        ..shader = LinearGradient(
-          begin: Alignment(p - 0.30, -1),
-          end: Alignment(p + 0.30, 1),
-          colors: [
-            Colors.transparent,
-            Colors.white.withValues(alpha: 0.24),
-            Colors.transparent,
-          ],
-        ).createShader(rect);
-      canvas.drawRect(rect, band);
-    }
-
-    // 5) 内侧厚度暗边：底/右一侧更暗，玻璃有实体感。
-    final inner = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 3
-      ..shader = LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [
-          Colors.transparent,
-          Colors.black.withValues(alpha: 0.18),
-        ],
-      ).createShader(rect);
-    canvas.drawRRect(rrect.deflate(1.5), inner);
-    canvas.restore();
-
-    // 6) 边缘色散：青 / 品红 / 暖白三道错位的扫角描边。
-    //    三道描边用不同的 deflate 与 stops，让分色只在不同角显现，
-    //    模拟白光穿过厚玻璃边缘被折射成光谱的效果。
-    final cyanEdge = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.2
-      ..shader = SweepGradient(
-        colors: [
-          _cyan.withValues(alpha: 0),
-          _cyan.withValues(alpha: 0.85),
-          _cyan.withValues(alpha: 0),
-          _cyan.withValues(alpha: 0.55),
-          _cyan.withValues(alpha: 0),
-        ],
-        stops: const [0.0, 0.16, 0.40, 0.72, 1.0],
-      ).createShader(rect);
-    canvas.drawRRect(rrect.deflate(0.4), cyanEdge);
-
-    final magentaEdge = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.8
-      ..shader = SweepGradient(
-        colors: [
-          _magenta.withValues(alpha: 0.45),
-          _magenta.withValues(alpha: 0),
-          _magenta.withValues(alpha: 0.75),
-          _magenta.withValues(alpha: 0),
-          _magenta.withValues(alpha: 0.45),
-        ],
-        stops: const [0.0, 0.24, 0.52, 0.80, 1.0],
-      ).createShader(rect);
-    canvas.drawRRect(rrect.deflate(1.4), magentaEdge);
-
-    final warmEdge = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.0
-      ..shader = SweepGradient(
-        colors: [
-          _warm.withValues(alpha: 0.9),
-          _warm.withValues(alpha: 0.1),
-          _warm.withValues(alpha: 0.65),
-          _warm.withValues(alpha: 0.1),
-          _warm.withValues(alpha: 0.9),
-        ],
-        stops: const [0.0, 0.28, 0.5, 0.72, 1.0],
-      ).createShader(rect);
-    canvas.drawRRect(rrect.deflate(0.9), warmEdge);
-
-    // 7) 透镜聚光：高光基色的扫角描边（左上亮、右下暗），
-    //    叠在色散之上收住边缘，形成清晰明亮的玻璃轮廓。
-    final outline = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.3
-      ..shader = SweepGradient(
-        colors: [
-          edge.withValues(alpha: 0.95),
-          edge.withValues(alpha: 0.12),
-          edge.withValues(alpha: 0.70),
-          edge.withValues(alpha: 0.10),
-          edge.withValues(alpha: 0.95),
-        ],
-        stops: const [0.0, 0.22, 0.5, 0.78, 1.0],
-      ).createShader(rect);
-    canvas.drawRRect(rrect.deflate(0.65), outline);
-  }
-
-  @override
-  bool shouldRepaint(_LiquidGlassPainter old) =>
-      sheen != old.sheen || tint != old.tint || edge != old.edge;
 }

@@ -40,7 +40,8 @@ class DownloadTask {
     this.totalBytes = 0,
   });
 
-  double get progress => totalBytes > 0 ? (receivedBytes / totalBytes).clamp(0, 1) : 0;
+  double get progress =>
+      totalBytes > 0 ? (receivedBytes / totalBytes).clamp(0, 1) : 0;
 }
 
 /// 下载引擎：队列 + 并发控制（默认 3）+ 断点续传（HTTP Range）
@@ -159,7 +160,8 @@ class DownloadManager extends ChangeNotifier {
     }
   }
 
-  static final DownloadTask _noop = DownloadTask(id: '_noop', url: '', fileName: '', savePath: '');
+  static final DownloadTask _noop =
+      DownloadTask(id: '_noop', url: '', fileName: '', savePath: '');
 
   Future<void> _run(DownloadTask task, Map<String, String>? headers) async {
     final token = CancelToken();
@@ -170,14 +172,15 @@ class DownloadManager extends ChangeNotifier {
     _pump(headers);
   }
 
-  Future<void> _downloadWithRetry(
-      DownloadTask task, CancelToken token, Map<String, String>? headers) async {
+  Future<void> _downloadWithRetry(DownloadTask task, CancelToken token,
+      Map<String, String>? headers) async {
     const maxRetry = 3;
     var attempt = 0;
     while (attempt <= maxRetry) {
       try {
         _updateStatus(task.id, DownloadStatus.running);
-        await io.Directory(io.File(task.savePath).parent.path).create(recursive: true);
+        await io.Directory(io.File(task.savePath).parent.path)
+            .create(recursive: true);
         var existing = 0;
         final partial = io.File('${task.savePath}.part');
         if (await partial.exists()) existing = await partial.length();
@@ -202,9 +205,8 @@ class DownloadManager extends ChangeNotifier {
             // 因此需加上已有的 existing；不支持 Range 时服务端返回 200，
             // 此时 total 已是完整文件大小，直接用即可。
             if (total > 0) {
-              task.totalBytes = existing > 0 && count <= total
-                  ? existing + total
-                  : total;
+              task.totalBytes =
+                  existing > 0 && count <= total ? existing + total : total;
             }
             // 兜底：若推算出的总量反而小于已收字节，说明服务端行为异常，
             // 直接把已收量当作总量，避免进度条超过 100%。

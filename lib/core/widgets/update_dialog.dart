@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../l10n/strings.dart';
 import '../utils/release_notes.dart';
+import 'z_widgets.dart';
 import '../utils/update_info.dart';
 
 /// 检查更新详情弹窗：版本号、发布时间、发布页和解析后的更新日志。
@@ -26,9 +27,8 @@ class UpdateDialog extends StatelessWidget {
     final notes = ReleaseNotes.parse(info.releaseNotes);
     final maxHeight = MediaQuery.sizeOf(context).height * 0.82;
 
-    return Dialog(
+    return ZDialogSurface(
       insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-      clipBehavior: Clip.antiAlias,
       child: ConstrainedBox(
         constraints: BoxConstraints(maxWidth: 560, maxHeight: maxHeight),
         child: Column(
@@ -111,23 +111,26 @@ class UpdateDialog extends StatelessWidget {
               child: Row(
                 children: [
                   if (info.releasePageUrl.isNotEmpty)
-                    TextButton(
+                    ZButton.outline(
+                      height: kZDialogActionHeight,
+                      minWidth: kZDialogActionMinWidth,
+                      padding: kZDialogActionPadding,
                       onPressed: () => onOpenUrl(info.releasePageUrl),
-                      style: TextButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                      ),
                       child: T('查看发布页'),
                     ),
                   const Spacer(),
-                  TextButton(
+                  ZButton.outline(
+                    height: kZDialogActionHeight,
+                    minWidth: kZDialogActionMinWidth,
+                    padding: kZDialogActionPadding,
                     onPressed: () => Navigator.of(context).pop(),
-                    style: TextButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                    ),
                     child: T('忽略'),
                   ),
-                  const SizedBox(width: 4),
-                  FilledButton(
+                  const SizedBox(width: 8),
+                  ZButton(
+                    height: kZDialogActionHeight,
+                    minWidth: kZDialogActionMinWidth,
+                    padding: kZDialogActionPadding,
                     onPressed: () {
                       Navigator.of(context).pop();
                       onUpdate();
@@ -278,16 +281,13 @@ class _NoteLink extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return Align(
       alignment: Alignment.centerLeft,
-      child: TextButton.icon(
+      child: ZButton.outlineIcon(
         onPressed: onTap,
         icon: Icon(Icons.link, size: 17, color: scheme.primary),
         label: Text(S.t(label)),
-        style: TextButton.styleFrom(
-          foregroundColor: scheme.primary,
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-          minimumSize: const Size(0, 36),
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        ),
+        color: scheme.primary,
+        height: 34,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
       ),
     );
   }

@@ -64,7 +64,7 @@ class _SettingsPageState extends State<SettingsPage> {
   // ==================== 背景相关方法 ====================
 
   void _showBackgroundPicker() {
-    showModalBottomSheet(
+    showZSheet(
       context: context,
       builder: (ctx) {
         final st = ZStyle.of(ctx, hasWallpaper: false);
@@ -137,7 +137,7 @@ class _SettingsPageState extends State<SettingsPage> {
       context: context,
       builder: (ctx) {
         final st = ZStyle.of(ctx, hasWallpaper: false);
-        return Dialog(
+        return ZDialogSurface(
           child: Padding(
             padding: const EdgeInsets.all(8),
             child: Column(
@@ -184,7 +184,7 @@ class _SettingsPageState extends State<SettingsPage> {
       context: context,
       builder: (ctx) {
         final st = ZStyle.of(ctx, hasWallpaper: false);
-        return Dialog(
+        return ZDialogSurface(
           child: Padding(
             padding: const EdgeInsets.all(8),
             child: Column(
@@ -264,7 +264,7 @@ class _SettingsPageState extends State<SettingsPage> {
       context: context,
       builder: (ctx) {
         final st = ZStyle.of(ctx, hasWallpaper: false);
-        return Dialog(
+        return ZDialogSurface(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
             child: Column(
@@ -468,7 +468,7 @@ class _SettingsPageState extends State<SettingsPage> {
       context: context,
       builder: (ctx) {
         final st = ZStyle.of(ctx, hasWallpaper: false);
-        return Dialog(
+        return ZDialogSurface(
           child: Padding(
             padding: const EdgeInsets.all(8),
             child: Column(
@@ -540,7 +540,7 @@ class _SettingsPageState extends State<SettingsPage> {
     final ctrl = TextEditingController(text: ai.apiKey);
     final saved = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => ZDialog(
         title: T('DeepSeek API Key'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -553,21 +553,28 @@ class _SettingsPageState extends State<SettingsPage> {
                   color: Theme.of(ctx).colorScheme.onSurfaceVariant),
             ),
             const SizedBox(height: 12),
-            TextField(
+            ZTextField(
               controller: ctrl,
               obscureText: true,
-              decoration: InputDecoration(
-                labelText: S.t('API Key'),
-                hintText: 'sk-...',
-              ),
+              placeholder: 'sk-...',
             ),
           ],
         ),
         actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, false), child: T('取消')),
-          FilledButton(
-              onPressed: () => Navigator.pop(ctx, true), child: T('保存')),
+          ZButton.outline(
+            height: kZDialogActionHeight,
+            minWidth: kZDialogActionMinWidth,
+            padding: kZDialogActionPadding,
+            onPressed: () => Navigator.pop(ctx, false),
+            child: T('取消'),
+          ),
+          ZButton(
+            height: kZDialogActionHeight,
+            minWidth: kZDialogActionMinWidth,
+            padding: kZDialogActionPadding,
+            onPressed: () => Navigator.pop(ctx, true),
+            child: T('保存'),
+          ),
         ],
       ),
     );
@@ -614,6 +621,9 @@ class _SettingsPageState extends State<SettingsPage> {
         backgroundColor: Colors.transparent,
       ),
       body: Responsive.centerContent(ListView(
+        // 列表项默认会被包一层 RepaintBoundary，滚动时玻璃的 backdrop 采样会
+        // 拿不到真实背景而退化；关掉由页面统一重绘。
+        addRepaintBoundaries: false,
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
           ZPanel(style: st, children: [
@@ -624,10 +634,10 @@ class _SettingsPageState extends State<SettingsPage> {
                   ? '跟随系统开启时由系统决定，关闭后可手动切换'
                   : '开启后使用暗色界面',
               style: st,
-              trailing: ZCheck(
+              trailing: ZSwitch(
                 value: themeProvider.darkMode(systemIsDark: systemIsDark),
                 enabled: !themeProvider.followSystem,
-                size: 26,
+                size: 40,
                 borderColor: st.subColor,
                 onChanged: (v) => themeProvider.setDarkMode(v),
               ),
@@ -637,9 +647,9 @@ class _SettingsPageState extends State<SettingsPage> {
               title: '跟随系统',
               subtitle: '随系统的深色 / 浅色设置自动切换',
               style: st,
-              trailing: ZCheck(
+              trailing: ZSwitch(
                 value: themeProvider.followSystem,
-                size: 26,
+                size: 40,
                 borderColor: st.subColor,
                 onChanged: (v) => themeProvider.setFollowSystem(v,
                     systemIsDark: systemIsDark),
@@ -660,9 +670,9 @@ class _SettingsPageState extends State<SettingsPage> {
                   ? '已开启：面板、顶栏、底栏均为毛玻璃质感'
                   : '半透明毛玻璃面板 + 高光描边，开启后全站生效',
               style: st,
-              trailing: ZCheck(
+              trailing: ZSwitch(
                 value: glass.enabled,
-                size: 26,
+                size: 40,
                 borderColor: st.subColor,
                 onChanged: (v) => context.read<GlassProvider>().setEnabled(v),
               ),
@@ -672,9 +682,9 @@ class _SettingsPageState extends State<SettingsPage> {
               title: '光晕效果',
               subtitle: '在页面底层叠加柔和的主题色氛围光',
               style: st,
-              trailing: ZCheck(
+              trailing: ZSwitch(
                 value: context.watch<GlowProvider>().enabled,
-                size: 26,
+                size: 40,
                 borderColor: st.subColor,
                 onChanged: (v) => context.read<GlowProvider>().setEnabled(v),
               ),
@@ -696,9 +706,9 @@ class _SettingsPageState extends State<SettingsPage> {
                 title: '视频声音',
                 subtitle: '开启后背景视频将播放声音',
                 style: st,
-                trailing: ZCheck(
+                trailing: ZSwitch(
                   value: _videoSoundEnabled,
-                  size: 26,
+                  size: 40,
                   borderColor: st.subColor,
                   onChanged: (value) async {
                     await BackgroundService.setVideoSound(value);
@@ -785,9 +795,9 @@ class _SettingsPageState extends State<SettingsPage> {
                     ])
                   : '开启后定时检查服务器状态，并在变化时推送通知',
               style: st,
-              trailing: ZCheck(
+              trailing: ZSwitch(
                 value: monitor.enabled,
-                size: 26,
+                size: 40,
                 borderColor: st.subColor,
                 onChanged: _toggleMonitor,
               ),
@@ -797,10 +807,10 @@ class _SettingsPageState extends State<SettingsPage> {
               title: '服务器离线提醒',
               subtitle: '服务器掉线时推送系统通知',
               style: st,
-              trailing: ZCheck(
+              trailing: ZSwitch(
                 value: monitor.notifyOffline,
                 enabled: monitor.enabled,
-                size: 26,
+                size: 40,
                 borderColor: st.subColor,
                 onChanged: monitor.setNotifyOffline,
               ),
@@ -810,10 +820,10 @@ class _SettingsPageState extends State<SettingsPage> {
               title: '服务器恢复提醒',
               subtitle: '服务器重新上线时推送通知',
               style: st,
-              trailing: ZCheck(
+              trailing: ZSwitch(
                 value: monitor.notifyRecovered,
                 enabled: monitor.enabled,
-                size: 26,
+                size: 40,
                 borderColor: st.subColor,
                 onChanged: monitor.setNotifyRecovered,
               ),
@@ -823,10 +833,10 @@ class _SettingsPageState extends State<SettingsPage> {
               title: '玩家上线提醒',
               subtitle: '有新玩家进入服务器时推送通知',
               style: st,
-              trailing: ZCheck(
+              trailing: ZSwitch(
                 value: monitor.notifyJoin,
                 enabled: monitor.enabled,
-                size: 26,
+                size: 40,
                 borderColor: st.subColor,
                 onChanged: monitor.setNotifyJoin,
               ),

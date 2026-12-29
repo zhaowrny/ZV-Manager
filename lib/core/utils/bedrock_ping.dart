@@ -57,16 +57,30 @@ class BedrockPing {
 
   /// RakNet 协议固定的 16 字节 Magic 值。
   static const List<int> magic = <int>[
-    0x00, 0xFF, 0xFF, 0x00,
-    0xFE, 0xFE, 0xFE, 0xFE,
-    0xFD, 0xFD, 0xFD, 0xFD,
-    0x12, 0x34, 0x56, 0x78,
+    0x00,
+    0xFF,
+    0xFF,
+    0x00,
+    0xFE,
+    0xFE,
+    0xFE,
+    0xFE,
+    0xFD,
+    0xFD,
+    0xFD,
+    0xFD,
+    0x12,
+    0x34,
+    0x56,
+    0x78,
   ];
 
   /// 构造 Unconnected Ping 包（0x01 + 时间戳 + Magic + 客户端 GUID）。
   static Uint8List buildPingPacket({int timeMs = 0}) {
     final builder = BytesBuilder(copy: false);
-    final header = ByteData(9)..setUint8(0, 0x01)..setInt64(1, timeMs);
+    final header = ByteData(9)
+      ..setUint8(0, 0x01)
+      ..setInt64(1, timeMs);
     builder.add(header.buffer.asUint8List());
     builder.add(Uint8List.fromList(magic));
     builder.add(Uint8List(8));

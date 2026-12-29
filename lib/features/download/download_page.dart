@@ -24,8 +24,25 @@ class _DownloadPageState extends State<DownloadPage> {
   String? _mcVersion;
   String? _loader;
 
-  static const _mcVersions = ['1.21.4', '1.21.1', '1.20.6', '1.20.4', '1.20.1', '1.19.4', '1.18.2', '1.16.5'];
-  static const _loaders = ['fabric', 'forge', 'quilt', 'neoforge', 'paper', 'bukkit', 'spigot'];
+  static const _mcVersions = [
+    '1.21.4',
+    '1.21.1',
+    '1.20.6',
+    '1.20.4',
+    '1.20.1',
+    '1.19.4',
+    '1.18.2',
+    '1.16.5'
+  ];
+  static const _loaders = [
+    'fabric',
+    'forge',
+    'quilt',
+    'neoforge',
+    'paper',
+    'bukkit',
+    'spigot'
+  ];
 
   /// 任务队列视图：false=卡片列表，true=进度条视图。
   bool _barView = false;
@@ -61,7 +78,8 @@ class _DownloadPageState extends State<DownloadPage> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _searching = false);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(S.f('搜索失败：{0}', [e]))));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(S.f('搜索失败：{0}', [e]))));
     }
   }
 
@@ -77,7 +95,7 @@ class _DownloadPageState extends State<DownloadPage> {
           title: T('下载中心'),
           backgroundColor: hasWallpaper ? Colors.transparent : null,
           actions: [
-            IconButton(
+            ZIconButton(
               icon: const Icon(Icons.settings_outlined),
               tooltip: S.t('下载与镜像设置'),
               onPressed: () => Navigator.push(
@@ -85,7 +103,7 @@ class _DownloadPageState extends State<DownloadPage> {
                 MaterialPageRoute(builder: (_) => const DownloadSettingsPage()),
               ),
             ),
-            IconButton(
+            ZIconButton(
               icon: Icon(_barView ? Icons.view_list_outlined : Icons.equalizer),
               tooltip: _barView ? S.t('卡片视图') : S.t('进度条视图'),
               onPressed: () => setState(() => _barView = !_barView),
@@ -106,24 +124,32 @@ class _DownloadPageState extends State<DownloadPage> {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-          child: ZSearchField(
-            controller: _searchCtrl,
-            hint: '搜索 Modrinth 模组/插件，如 sodium',
-            onSubmitted: (_) => _search(),
-            trailing: _searching
-                ? const Padding(
-                    padding: EdgeInsets.only(right: 4),
-                    child: SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    ),
-                  )
-                : IconButton(
-                    icon: const Icon(Icons.arrow_forward_rounded, size: 20),
-                    tooltip: S.t('搜索'),
-                    onPressed: _search,
+          child: Row(
+            children: [
+              Expanded(
+                child: ZSearchBar(
+                  controller: _searchCtrl,
+                  placeholder: S.t('搜索 Modrinth 模组/插件，如 sodium'),
+                  onSubmitted: (_) => _search(),
+                ),
+              ),
+              const SizedBox(width: 8),
+              if (_searching)
+                const Padding(
+                  padding: EdgeInsets.all(12),
+                  child: SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
                   ),
+                )
+              else
+                ZIconButton.filled(
+                  icon: const Icon(Icons.arrow_forward_rounded, size: 20),
+                  tooltip: S.t('搜索'),
+                  onPressed: _search,
+                ),
+            ],
           ),
         ),
         Padding(
@@ -189,6 +215,8 @@ class _DownloadPageState extends State<DownloadPage> {
       );
     }
     return ListView(
+      // 面板内含玻璃：关闭列表项默认 RepaintBoundary
+      addRepaintBoundaries: false,
       padding: const EdgeInsets.fromLTRB(16, 2, 16, 24),
       children: [
         Padding(
@@ -217,7 +245,8 @@ class _DownloadPageState extends State<DownloadPage> {
                   color: st.scheme.primary.withValues(alpha: 0.14),
                   borderRadius: BorderRadius.circular(11),
                 ),
-                child: Icon(Icons.extension, size: 18, color: st.scheme.primary),
+                child:
+                    Icon(Icons.extension, size: 18, color: st.scheme.primary),
               ),
               onTap: () => _showVersionSheet(_results![i]),
             ),
@@ -237,9 +266,12 @@ class _DownloadPageState extends State<DownloadPage> {
       child: DropdownButtonFormField<V>(
         initialValue: value,
         isDense: true,
-        decoration: InputDecoration(hintText: hint, border: const OutlineInputBorder(), isDense: true),
+        decoration: InputDecoration(
+            hintText: hint, border: const OutlineInputBorder(), isDense: true),
         items: items.entries
-            .map((e) => DropdownMenuItem<V>(value: e.key as V, child: Text(e.value, overflow: TextOverflow.ellipsis)))
+            .map((e) => DropdownMenuItem<V>(
+                value: e.key as V,
+                child: Text(e.value, overflow: TextOverflow.ellipsis)))
             .toList(),
         onChanged: onChanged,
       ),
@@ -255,19 +287,22 @@ class _DownloadPageState extends State<DownloadPage> {
     try {
       final versions = await dp.versions(r.projectId);
       if (!mounted) return;
-      showModalBottomSheet(
+      showZSheet(
         context: context,
         builder: (ctx) {
           final st = ZStyle.of(ctx, hasWallpaper: false);
           final list = versions.take(15).toList();
           return SafeArea(
             child: ListView(
+              // 面板内含玻璃：关闭列表项默认 RepaintBoundary
+              addRepaintBoundaries: false,
               shrinkWrap: true,
               padding: const EdgeInsets.all(16),
               children: [
                 Padding(
                   padding: const EdgeInsets.only(bottom: 12, left: 4),
-                  child: Text(S.f('选择 {0} 的版本', [r.title]), style: Theme.of(context).textTheme.titleMedium),
+                  child: Text(S.f('选择 {0} 的版本', [r.title]),
+                      style: Theme.of(context).textTheme.titleMedium),
                 ),
                 ZPanel(
                   style: st,
@@ -277,8 +312,10 @@ class _DownloadPageState extends State<DownloadPage> {
                       ZSheetRow(
                         icon: Icons.history,
                         title: list[i].versionNumber,
-                        subtitle: '${list[i].loaders.join('/')} · ${list[i].gameVersions.take(3).join(', ')}',
-                        trailing: Icon(Icons.download, color: kZAccent, size: 20),
+                        subtitle:
+                            '${list[i].loaders.join('/')} · ${list[i].gameVersions.take(3).join(', ')}',
+                        trailing:
+                            Icon(Icons.download, color: kZAccent, size: 20),
                         onTap: () => _downloadVersion(list[i]),
                       ),
                     ],
@@ -291,7 +328,8 @@ class _DownloadPageState extends State<DownloadPage> {
       );
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(S.f('获取版本失败：{0}', [e]))));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(S.f('获取版本失败：{0}', [e]))));
       }
     }
   }
@@ -302,21 +340,26 @@ class _DownloadPageState extends State<DownloadPage> {
     // 取主 jar 文件
     final files = v.files;
     if (files.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: T('该版本没有可用文件')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: T('该版本没有可用文件')));
       return;
     }
-    final primary = files.firstWhere((f) => f['primary'] == true, orElse: () => files.first);
+    final primary = files.firstWhere((f) => f['primary'] == true,
+        orElse: () => files.first);
     final url = primary['url'] as String;
     final fileName = primary['filename'] as String;
     await dp.download(url: url, fileName: fileName, projectType: _projectType);
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(S.f('已加入下载队列：{0}', [fileName]))));
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(S.f('已加入下载队列：{0}', [fileName]))));
     }
   }
 
   /// 进度条视图：每个任务一条横向进度条 + 百分比，整块放进一个圆角面板。
   Widget _buildBarList(DownloadProvider dp, List tasks, ZStyle st) {
     return ListView(
+      // 面板内含玻璃：关闭列表项默认 RepaintBoundary
+      addRepaintBoundaries: false,
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
       children: [
         ZPanel(style: st, children: [
@@ -378,8 +421,8 @@ class _DownloadPageState extends State<DownloadPage> {
                       padding: const EdgeInsets.only(top: 4),
                       child: Text(
                         tasks[i].error!,
-                        style: TextStyle(
-                            fontSize: 11.5, color: st.scheme.error),
+                        style:
+                            TextStyle(fontSize: 11.5, color: st.scheme.error),
                       ),
                     ),
                 ],
@@ -394,6 +437,8 @@ class _DownloadPageState extends State<DownloadPage> {
   /// 卡片视图：每个任务一张圆角卡片（信息更全，适合单手操作）。
   Widget _buildCardList(DownloadProvider dp, List tasks, ZStyle st) {
     return ListView(
+      // 面板内含玻璃：关闭列表项默认 RepaintBoundary
+      addRepaintBoundaries: false,
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
       children: [
         for (final t in tasks)
@@ -437,7 +482,8 @@ class _DownloadPageState extends State<DownloadPage> {
                           child: Text(
                             '${_fmt(t.receivedBytes)} / ${_fmt(t.totalBytes)}'
                             '${t.status == DownloadStatus.running ? " · ${_fmt(t.speed)}/s" : ""}',
-                            style: TextStyle(fontSize: 11.5, color: st.subColor),
+                            style:
+                                TextStyle(fontSize: 11.5, color: st.subColor),
                           ),
                         ),
                         ..._taskActions(dp, t, compact: false),
@@ -466,27 +512,27 @@ class _DownloadPageState extends State<DownloadPage> {
     final scheme = Theme.of(context).colorScheme;
     return [
       if (t.status == DownloadStatus.running)
-        IconButton(
+        ZIconButton(
           visualDensity: VisualDensity.compact,
           icon: Icon(Icons.pause_rounded, size: size),
           tooltip: S.t('暂停'),
           onPressed: () => dp.manager.pause(t.id),
         ),
       if (t.status == DownloadStatus.paused)
-        IconButton(
+        ZIconButton(
           visualDensity: VisualDensity.compact,
           icon: Icon(Icons.play_arrow_rounded, size: size),
           tooltip: S.t('继续'),
           onPressed: () => dp.manager.resume(t.id),
         ),
       if (t.status == DownloadStatus.failed)
-        IconButton(
+        ZIconButton(
           visualDensity: VisualDensity.compact,
           icon: Icon(Icons.replay_rounded, size: size),
           tooltip: S.t('重试'),
           onPressed: () => dp.manager.retry(t.id),
         ),
-      IconButton(
+      ZIconButton(
         visualDensity: VisualDensity.compact,
         icon: Icon(Icons.close_rounded, size: size, color: scheme.error),
         tooltip: S.t('取消'),
@@ -566,6 +612,4 @@ class _DownloadPageState extends State<DownloadPage> {
     if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
     return '${(bytes / 1024 / 1024).toStringAsFixed(1)} MB';
   }
-
-
 }

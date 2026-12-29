@@ -83,12 +83,12 @@ class _ModListPageState extends State<ModListPage>
             title: T('模组管理'),
             backgroundColor: hasWallpaper ? Colors.transparent : null,
             actions: [
-              IconButton(
+              ZIconButton(
                 icon: const Icon(Icons.refresh),
                 onPressed: mod.loading ? null : mod.refresh,
                 tooltip: S.t('刷新'),
               ),
-              IconButton(
+              ZIconButton(
                 icon: const Icon(Icons.account_tree_outlined),
                 tooltip: S.t('依赖仓库'),
                 onPressed: () => Navigator.push(
@@ -166,7 +166,7 @@ class _ModListPageState extends State<ModListPage>
                                   TextStyle(fontSize: 13, color: st.subColor),
                             ),
                             const SizedBox(height: 16),
-                            FilledButton.tonal(
+                            ZButton.tonal(
                               onPressed: mod.loading
                                   ? null
                                   : () => _upload(context, mod),
@@ -176,6 +176,8 @@ class _ModListPageState extends State<ModListPage>
                         ),
                       )
                     : ListView(
+                        // 面板内含玻璃：关闭列表项默认 RepaintBoundary
+                        addRepaintBoundaries: false,
                         padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
                         children: [
                           ZPanel(style: st, children: [
@@ -189,7 +191,7 @@ class _ModListPageState extends State<ModListPage>
               ),
             ],
           ),
-          floatingActionButton: FloatingActionButton.extended(
+          floatingActionButton: ZFab(
             icon: const Icon(Icons.upload_file),
             label: T('上传 jar'),
             onPressed: mod.loading ? null : () => _upload(context, mod),
@@ -293,14 +295,21 @@ class _ModListPageState extends State<ModListPage>
       case 'delete':
         final ok = await showDialog<bool>(
           context: context,
-          builder: (_) => AlertDialog(
+          builder: (_) => ZDialog(
             title: T('确认删除'),
             content: Text(S.f('确定要删除 {0} 吗？此操作不可恢复。', [f.fileName])),
             actions: [
-              TextButton(
-                  onPressed: () => Navigator.pop(context, false),
-                  child: T('取消')),
-              FilledButton(
+              ZButton.outline(
+                height: kZDialogActionHeight,
+                minWidth: kZDialogActionMinWidth,
+                padding: kZDialogActionPadding,
+                onPressed: () => Navigator.pop(context, false),
+                child: T('取消'),
+              ),
+              ZButton(
+                  height: kZDialogActionHeight,
+                  minWidth: kZDialogActionMinWidth,
+                  padding: kZDialogActionPadding,
                   onPressed: () => Navigator.pop(context, true),
                   child: T('删除')),
             ],
@@ -312,13 +321,21 @@ class _ModListPageState extends State<ModListPage>
         final ctrl = TextEditingController(text: f.fileName);
         final newName = await showDialog<String>(
           context: context,
-          builder: (_) => AlertDialog(
+          builder: (_) => ZDialog(
             title: T('重命名'),
-            content: TextField(controller: ctrl, autofocus: true),
+            content: ZTextField(controller: ctrl, autofocus: true),
             actions: [
-              TextButton(
-                  onPressed: () => Navigator.pop(context), child: T('取消')),
-              FilledButton(
+              ZButton.outline(
+                height: kZDialogActionHeight,
+                minWidth: kZDialogActionMinWidth,
+                padding: kZDialogActionPadding,
+                onPressed: () => Navigator.pop(context),
+                child: T('取消'),
+              ),
+              ZButton(
+                  height: kZDialogActionHeight,
+                  minWidth: kZDialogActionMinWidth,
+                  padding: kZDialogActionPadding,
                   onPressed: () => Navigator.pop(context, ctrl.text.trim()),
                   child: T('确定')),
             ],

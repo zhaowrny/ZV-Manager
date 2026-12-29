@@ -36,8 +36,11 @@ class DownloadProvider extends ChangeNotifier {
   int get concurrency => manager.maxConcurrent;
 
   /// 搜索 Modrinth。
-  Future<List<ModrinthSearchResult>> search(
-      String query, {String? mcVersion, String? loader, String projectType = 'mod', int limit = 20}) {
+  Future<List<ModrinthSearchResult>> search(String query,
+      {String? mcVersion,
+      String? loader,
+      String projectType = 'mod',
+      int limit = 20}) {
     return api.search(
       query: query,
       mcVersion: mcVersion,
@@ -48,7 +51,8 @@ class DownloadProvider extends ChangeNotifier {
   }
 
   /// 获取某项目的版本列表。
-  Future<List<ModrinthVersion>> versions(String projectId) => api.versions(projectId);
+  Future<List<ModrinthVersion>> versions(String projectId) =>
+      api.versions(projectId);
 
   /// 入队下载：保存到应用下载目录；若配置了 uploadTarget 且其有 SSH，
   /// 完成后自动上传到 mods/plugins 目录。
@@ -63,7 +67,8 @@ class DownloadProvider extends ChangeNotifier {
     String? remoteDir;
     final target = uploadTarget;
     if (target != null && target.hasSsh) {
-      final home = target.sshUser == 'root' ? '/root' : '/home/${target.sshUser}';
+      final home =
+          target.sshUser == 'root' ? '/root' : '/home/${target.sshUser}';
       remoteDir = '$home/${projectType == 'plugin' ? 'plugins' : 'mods'}';
     }
     return manager.enqueue(

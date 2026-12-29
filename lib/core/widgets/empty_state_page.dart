@@ -54,7 +54,7 @@ class EmptyStatePage extends StatelessWidget {
               ),
               if (actionLabel != null && onAction != null) ...[
                 const SizedBox(height: 20),
-                FilledButton.tonal(
+                ZButton.tonal(
                   onPressed: onAction,
                   child: T(actionLabel!),
                 ),

@@ -30,7 +30,9 @@ class SecureStorageService {
     if (encrypted != null) {
       try {
         final List<dynamic> decoded = jsonDecode(encrypted);
-        return decoded.map((e) => ServerConfig.fromJson(Map<String, dynamic>.from(e))).toList();
+        return decoded
+            .map((e) => ServerConfig.fromJson(Map<String, dynamic>.from(e)))
+            .toList();
       } catch (e) {
         // 数据解析失败（版本变更/损坏）时原样保留，绝不能当成空列表处理，
         // 否则后续任何一次保存都会把用户的服务器数据覆盖丢失。

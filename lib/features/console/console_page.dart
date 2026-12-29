@@ -130,7 +130,8 @@ class _ConsolePageState extends State<ConsolePage> {
   }
 
   Future<void> _sendCommand(String rawCmd) async {
-    final cmd = widget.isBedrock ? BedrockCommands.adapt(rawCmd) : rawCmd.trim();
+    final cmd =
+        widget.isBedrock ? BedrockCommands.adapt(rawCmd) : rawCmd.trim();
     if (cmd != rawCmd.trim()) {
       debugPrint('基岩版命令适配: ${rawCmd.trim()} -> $cmd');
     }
@@ -199,7 +200,7 @@ class _ConsolePageState extends State<ConsolePage> {
   }
 
   Future<void> _managePresets() async {
-    final result = await showModalBottomSheet<List<QuickCommandPreset>>(
+    final result = await showZSheet<List<QuickCommandPreset>>(
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
@@ -227,7 +228,7 @@ class _ConsolePageState extends State<ConsolePage> {
         bottom: widget.bottom,
         backgroundColor: hasWallpaper ? Colors.transparent : null,
         actions: [
-          IconButton(
+          ZIconButton(
             icon: const Icon(Icons.delete_sweep_outlined),
             tooltip: S.t('清空输出'),
             onPressed: () => setState(_outputLines.clear),
@@ -298,69 +299,46 @@ class _ConsolePageState extends State<ConsolePage> {
           SafeArea(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
-              child: Container(
-                decoration: BoxDecoration(
-                  color: scheme.surfaceContainerHigh,
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                padding: const EdgeInsets.only(left: 14, right: 6),
-                child: Row(
-                  children: [
-                    Icon(Icons.chevron_right_rounded,
-                        size: 18, color: scheme.primary),
-                    const SizedBox(width: 4),
-                    Expanded(
-                      child: KeyboardListener(
-                        focusNode: FocusNode(),
-                        onKeyEvent: (event) {
-                          if (event is KeyDownEvent) {
-                            if (event.logicalKey == LogicalKeyboardKey.arrowUp) {
-                              _onHistoryNavigate(true);
-                            }
-                            if (event.logicalKey ==
-                                LogicalKeyboardKey.arrowDown) {
-                              _onHistoryNavigate(false);
-                            }
-                            if (event.logicalKey == LogicalKeyboardKey.tab) {
-                              _onTabPressed();
-                            }
+              child: Row(
+                children: [
+                  Expanded(
+                    child: KeyboardListener(
+                      focusNode: FocusNode(),
+                      onKeyEvent: (event) {
+                        if (event is KeyDownEvent) {
+                          if (event.logicalKey == LogicalKeyboardKey.arrowUp) {
+                            _onHistoryNavigate(true);
                           }
-                        },
-                        child: TextField(
-                          controller: _controller,
-                          decoration: InputDecoration(
-                            hintText: S.t('输入命令...'),
-                            hintStyle: TextStyle(
-                                fontSize: 13, color: scheme.onSurfaceVariant),
-                            border: InputBorder.none,
-                            isDense: true,
-                            contentPadding:
-                                const EdgeInsets.symmetric(vertical: 14),
-                          ),
-                          style: const TextStyle(
-                              fontFamily: 'monospace', fontSize: 13.5),
-                          onSubmitted: (_) => _executeCommand(),
-                        ),
+                          if (event.logicalKey ==
+                              LogicalKeyboardKey.arrowDown) {
+                            _onHistoryNavigate(false);
+                          }
+                          if (event.logicalKey == LogicalKeyboardKey.tab) {
+                            _onTabPressed();
+                          }
+                        }
+                      },
+                      child: ZTextField(
+                        controller: _controller,
+                        placeholder: S.t('输入命令...'),
+                        prefixIcon: Icon(Icons.chevron_right_rounded,
+                            size: 18, color: scheme.primary),
+                        textInputAction: TextInputAction.send,
+                        textStyle: const TextStyle(
+                            fontFamily: 'monospace', fontSize: 13.5),
+                        onSubmitted: (_) => _executeCommand(),
+                        radius: 16,
+                        height: 48,
                       ),
                     ),
-                    const SizedBox(width: 4),
-                    // 圆形发送钮，与 ZL2 的圆形控件语言一致
-                    GestureDetector(
-                      onTap: _executeCommand,
-                      child: Container(
-                        width: 38,
-                        height: 38,
-                        margin: const EdgeInsets.symmetric(vertical: 6),
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: kZAccent,
-                        ),
-                        child: const Icon(Icons.arrow_upward_rounded,
-                            size: 20, color: Colors.white),
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(width: 8),
+                  ZIconButton.filled(
+                    icon: const Icon(Icons.arrow_upward_rounded, size: 20),
+                    tooltip: S.t('发送'),
+                    onPressed: _executeCommand,
+                  ),
+                ],
               ),
             ),
           ),
@@ -446,7 +424,7 @@ class _PresetBar extends StatelessWidget {
               },
             ),
           ),
-          IconButton(
+          ZIconButton(
             icon: const Icon(Icons.tune_rounded, size: 20),
             tooltip: S.t('管理快速命令'),
             onPressed: onManage,
@@ -524,17 +502,17 @@ class _PresetManageSheetState extends State<_PresetManageSheet> {
                           trailing: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              IconButton(
+                              ZIconButton(
                                 icon: const Icon(Icons.send_rounded, size: 20),
                                 tooltip: S.t('发送'),
                                 onPressed: () => widget.onSend(preset.command),
                               ),
-                              IconButton(
+                              ZIconButton(
                                 icon: const Icon(Icons.edit_outlined, size: 20),
                                 tooltip: S.t('编辑'),
                                 onPressed: () => _editPreset(preset: preset),
                               ),
-                              IconButton(
+                              ZIconButton(
                                 icon:
                                     const Icon(Icons.delete_outline, size: 20),
                                 tooltip: S.t('删除'),
@@ -551,13 +529,19 @@ class _PresetManageSheetState extends State<_PresetManageSheet> {
               padding: const EdgeInsets.all(16),
               child: Row(
                 children: [
-                  OutlinedButton.icon(
+                  ZButton.outlineIcon(
+                    height: kZDialogActionHeight,
+                    minWidth: kZDialogActionMinWidth,
+                    padding: kZDialogActionPadding,
                     onPressed: () => _editPreset(),
                     icon: const Icon(Icons.add, size: 18),
                     label: T('新增'),
                   ),
                   const Spacer(),
-                  FilledButton(
+                  ZButton(
+                    height: kZDialogActionHeight,
+                    minWidth: kZDialogActionMinWidth,
+                    padding: kZDialogActionPadding,
                     onPressed: () => Navigator.pop(context, _presets),
                     child: T('完成'),
                   ),
@@ -600,32 +584,36 @@ class _PresetEditDialogState extends State<_PresetEditDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
+    return ZDialog(
       title: Text(widget.preset == null ? S.t('新增预设') : S.t('编辑预设')),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          TextField(
+          ZTextField(
             controller: _labelController,
-            decoration:
-                InputDecoration(labelText: S.t('标签'), hintText: S.t('例如：立即存档')),
+            placeholder: S.t('标签（例如：立即存档）'),
             autofocus: true,
           ),
           const SizedBox(height: 12),
-          TextField(
+          ZTextField(
             controller: _commandController,
-            decoration: InputDecoration(
-                labelText: S.t('命令'), hintText: S.t('例如：save-all')),
-            style: const TextStyle(fontFamily: 'monospace'),
+            placeholder: S.t('命令（例如：save-all）'),
+            textStyle: const TextStyle(fontFamily: 'monospace'),
           ),
         ],
       ),
       actions: [
-        TextButton(
+        ZButton.outline(
+          height: kZDialogActionHeight,
+          minWidth: kZDialogActionMinWidth,
+          padding: kZDialogActionPadding,
           onPressed: () => Navigator.pop(context),
           child: T('取消'),
         ),
-        FilledButton(
+        ZButton(
+          height: kZDialogActionHeight,
+          minWidth: kZDialogActionMinWidth,
+          padding: kZDialogActionPadding,
           onPressed: () {
             final label = _labelController.text.trim();
             final command = _commandController.text.trim();

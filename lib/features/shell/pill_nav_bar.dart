@@ -1,5 +1,7 @@
-import 'dart:ui' show ImageFilter, lerpDouble;
+import 'dart:ui' show lerpDouble;
 
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
+    show GlassQuality, GlassTab, GlassTabBar;
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/widgets/liquid_glass.dart';
@@ -44,19 +46,87 @@ class PillNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final glass = zGlassOf(context);
     final scheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    // 玻璃模式：直接使用库的 iOS 26 底部悬浮标签栏（折射玻璃胶囊 + 弹性
+    // 液态透镜指示器 + 选中项放大），不再自绘选中底块。
+    if (glass) {
+      final fg = hasWallpaper ? Colors.white : scheme.onSurface;
+      final idle = hasWallpaper
+          ? Colors.white.withValues(alpha: 0.66)
+          : scheme.onSurfaceVariant;
+
+      Widget tabIcon(int i, {required bool selected}) {
+        final icon = Icon(selected ? selectedIcons[i] : unselectedIcons[i]);
+        if (playingIndex != i) return icon;
+        return Stack(
+          clipBehavior: Clip.none,
+          children: [
+            icon,
+            Positioned(
+              right: -3,
+              top: -2,
+              child: PlayingDot(color: kZAccent),
+            ),
+          ],
+        );
+      }
+
+      return SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(8, 2, 8, 6),
+          child: GlassTabBar.bottom(
+            tabs: [
+              for (var i = 0; i < labels.length; i++)
+                GlassTab(
+                  icon: tabIcon(i, selected: false),
+                  activeIcon: tabIcon(i, selected: true),
+                  label: labels[i],
+                  glowColor: playingIndex == i ? kZAccent : null,
+                ),
+            ],
+            selectedIndex: selectedIndex,
+            onTabSelected: onSelected,
+            barHeight: 60,
+            horizontalPadding: 10,
+            verticalPadding: 10,
+            iconSize: 22,
+            labelFontSize: 10.5,
+            tabPadding: const EdgeInsets.symmetric(horizontal: 2),
+            iconLabelSpacing: 3,
+            selectedLabelStyle: const TextStyle(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w700,
+            ),
+            unselectedLabelStyle: const TextStyle(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w600,
+            ),
+            selectedIconColor: fg,
+            unselectedIconColor: idle,
+            selectedLabelColor: fg,
+            unselectedLabelColor: idle,
+            indicatorColor: kZAccent.withValues(alpha: 0.22),
+            quality: GlassQuality.premium,
+            backgroundQuality: GlassQuality.premium,
+          ),
+        ),
+      );
+    }
 
     final Color pillColor;
     final Color activeBg;
     final Color activeFg;
     final Color idleFg;
     if (hasWallpaper) {
-      pillColor = Colors.black.withValues(alpha: kZGlass ? 0.30 : 0.38);
+      pillColor = Colors.black.withValues(alpha: glass ? 0.30 : 0.38);
       activeBg = Colors.white.withValues(alpha: 0.20);
       activeFg = Colors.white;
       idleFg = Colors.white.withValues(alpha: 0.62);
-    } else if (kZGlass) {
+    } else if (glass) {
       pillColor = scheme.surface.withValues(alpha: 0.62);
       activeBg = kZAccent.withValues(alpha: 0.16);
       activeFg = scheme.onSurface;
@@ -123,21 +193,13 @@ class PillNavBar extends StatelessWidget {
                   ),
                   child: ClipRRect(
                     borderRadius: radius,
-                    child: kZGlass
-                        ? BackdropFilter(
-                            filter: ImageFilter.blur(
-                              sigmaX: kZGlassBlur,
-                              sigmaY: kZGlassBlur,
-                            ),
-                            child: LiquidGlass(
-                              borderRadius: radius,
-                              tint: pillColor,
-                              edgeColor: hasWallpaper
-                                  ? Colors.white.withValues(alpha: 0.42)
-                                  : Colors.white.withValues(alpha: 0.7),
-                              animateSheen: false,
-                              child: items,
-                            ),
+                    child: glass
+                        // 悬浮胶囊属于 chrome，用 premium 档拿到完整折射
+                        ? LiquidGlass(
+                            borderRadius: radius,
+                            tint: pillColor,
+                            quality: GlassQuality.premium,
+                            child: items,
                           )
                         : ColoredBox(color: pillColor, child: items),
                   ),

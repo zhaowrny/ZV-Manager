@@ -105,14 +105,22 @@ class _DashboardPageState extends State<DashboardPage> {
     if (action == 'delete') {
       final confirmed = await showDialog<bool>(
         context: context,
-        builder: (_) => AlertDialog(
+        builder: (_) => ZDialog(
           title: T('删除服务器'),
           content: Text(S.f('确定要删除「{0}」吗？仅删除本应用中的连接配置，不影响服务器本身。', [s.name])),
           actions: [
-            TextButton(
-                onPressed: () => Navigator.pop(context, false), child: T('取消')),
-            FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            ZButton.outline(
+              height: kZDialogActionHeight,
+              minWidth: kZDialogActionMinWidth,
+              padding: kZDialogActionPadding,
+              onPressed: () => Navigator.pop(context, false),
+              child: T('取消'),
+            ),
+            ZButton(
+              height: kZDialogActionHeight,
+              minWidth: kZDialogActionMinWidth,
+              padding: kZDialogActionPadding,
+              color: Colors.red,
               onPressed: () => Navigator.pop(context, true),
               child: T('删除'),
             ),
@@ -171,12 +179,12 @@ class _DashboardPageState extends State<DashboardPage> {
         title: const Text('ZV Manager'),
         backgroundColor: hasWallpaper ? Colors.transparent : null,
         actions: [
-          IconButton(
+          ZIconButton(
             icon: const Icon(Icons.refresh),
             tooltip: S.t('刷新状态'),
             onPressed: _refreshAll,
           ),
-          IconButton(
+          ZIconButton(
             icon: const Icon(Icons.add),
             tooltip: S.t('添加服务器'),
             onPressed: _addServer,
@@ -185,10 +193,10 @@ class _DashboardPageState extends State<DashboardPage> {
       ),
       floatingActionButton: servers.isEmpty
           ? null
-          : FloatingActionButton(
+          : ZFab(
               onPressed: _addServer,
               tooltip: S.t('添加服务器'),
-              child: const Icon(Icons.add),
+              icon: const Icon(Icons.add),
             ),
       body: servers.isEmpty
           ? _EmptyDashboard(onAdd: _addServer, style: st)
@@ -196,6 +204,8 @@ class _DashboardPageState extends State<DashboardPage> {
               RefreshIndicator(
                 onRefresh: _refreshAll,
                 child: ListView(
+                  // 面板内含玻璃：关闭列表项默认 RepaintBoundary，避免滚动收尾时 backdrop 失效
+                  addRepaintBoundaries: false,
                   physics: const AlwaysScrollableScrollPhysics(),
                   // 性能：预渲染一屏内容，减少快速滚动时的空白帧
                   scrollCacheExtent: const ScrollCacheExtent.pixels(600),
@@ -567,7 +577,7 @@ class _EmptyDashboard extends StatelessWidget {
                   TextStyle(fontSize: 12.5, height: 1.5, color: style.subColor),
             ),
             const SizedBox(height: 22),
-            FilledButton.icon(
+            ZButton.icon(
               onPressed: onAdd,
               icon: const Icon(Icons.add),
               label: T('添加服务器'),

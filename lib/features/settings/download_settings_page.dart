@@ -40,6 +40,8 @@ class _DownloadSettingsPageState extends State<DownloadSettingsPage> {
         backgroundColor: hasWallpaper ? Colors.transparent : null,
       ),
       body: ListView(
+        // 面板内含玻璃：关闭列表项默认 RepaintBoundary
+        addRepaintBoundaries: false,
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
         children: [
           // ---------- 镜像线路 ----------
@@ -69,9 +71,10 @@ class _DownloadSettingsPageState extends State<DownloadSettingsPage> {
             _MirrorRow(
               style: st,
               title: '自定义镜像',
-              subtitle: mirror.currentId == 'custom' && mirror.customUrl.isNotEmpty
-                  ? mirror.customUrl
-                  : '使用自建/第三方镜像地址',
+              subtitle:
+                  mirror.currentId == 'custom' && mirror.customUrl.isNotEmpty
+                      ? mirror.customUrl
+                      : '使用自建/第三方镜像地址',
               selected: mirror.currentId == 'custom',
               onTap: () async {
                 await _editCustomUrl();
@@ -143,8 +146,8 @@ class _DownloadSettingsPageState extends State<DownloadSettingsPage> {
     if (!mounted) return;
     setState(() => _testing = false);
     messenger.showSnackBar(SnackBar(
-      content: Text(S.f('已选择最快线路：{0}（{1}ms）',
-          [mirror.currentName, mirror.lastSpeedMs])),
+      content: Text(
+          S.f('已选择最快线路：{0}（{1}ms）', [mirror.currentName, mirror.lastSpeedMs])),
     ));
   }
 
@@ -153,15 +156,24 @@ class _DownloadSettingsPageState extends State<DownloadSettingsPage> {
     final ctrl = TextEditingController(text: dp.mirror.customUrl);
     final url = await showDialog<String>(
       context: context,
-      builder: (_) => AlertDialog(
+      builder: (_) => ZDialog(
         title: T('自定义镜像地址'),
-        content: TextField(
+        content: ZTextField(
           controller: ctrl,
-          decoration: InputDecoration(hintText: 'https://your-mirror.example.com'),
+          placeholder: 'https://your-mirror.example.com',
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: T('取消')),
-          FilledButton(
+          ZButton.outline(
+            height: kZDialogActionHeight,
+            minWidth: kZDialogActionMinWidth,
+            padding: kZDialogActionPadding,
+            onPressed: () => Navigator.pop(context),
+            child: T('取消'),
+          ),
+          ZButton(
+              height: kZDialogActionHeight,
+              minWidth: kZDialogActionMinWidth,
+              padding: kZDialogActionPadding,
               onPressed: () => Navigator.pop(context, ctrl.text.trim()),
               child: T('确定')),
         ],

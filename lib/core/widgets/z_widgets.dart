@@ -1,5 +1,17 @@
-import 'dart:ui' show ImageFilter;
-
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
+    show
+        GlassButton,
+        GlassButtonStyle,
+        GlassIconButton,
+        GlassSearchBar,
+        GlassSegment,
+        GlassSegmentedControl,
+        GlassSwitch,
+        GlassTextField,
+        LiquidOval,
+        LiquidRoundedRectangle,
+        LiquidRoundedSuperellipse,
+        LiquidVerticalRoundedSuperellipse;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -31,11 +43,54 @@ Color kZAccent = const Color(0xFF4CAF50);
 /// 底层组件，28 处调用点逐个加参数既容易漏，也把简单的事搞复杂了。
 bool kZGlass = false;
 
-/// 玻璃模糊强度：数值越大越「糊」，18 在手机上既有质感又不至于糊成一片。
-const double kZGlassBlur = 14.0;
+/// 响应式液态玻璃开关作用域。
+///
+/// [kZGlass] 是供非 build 上下文读取的全局快照；但只在 build 里直接读全局变量
+/// 的组件不会因开关切换而重建（例如 IndexedStack 里已挂载的页面）。
+/// `MaterialApp.builder` 会按开关提供此作用域，组件用 [zGlassOf] 读取即可
+/// 自动订阅变化，切换后立即刷新样式。
+class ZGlassModeScope extends InheritedWidget {
+  final bool enabled;
+
+  const ZGlassModeScope(
+      {super.key, required this.enabled, required super.child});
+
+  static ZGlassModeScope? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<ZGlassModeScope>();
+
+  static bool of(BuildContext context) => maybeOf(context)?.enabled ?? kZGlass;
+
+  @override
+  bool updateShouldNotify(ZGlassModeScope oldWidget) =>
+      oldWidget.enabled != enabled;
+}
+
+/// 读取当前液态玻璃开关并订阅其变化（须在 build 中调用）。
+bool zGlassOf(BuildContext context) => ZGlassModeScope.of(context);
+
+/// 是否有自定义壁纸（由 app.dart 在构建主题时同步赋值）。
+/// 供弹窗、按钮等拿不到 ZStyle 的组件决定玻璃上的文字配色。
+bool kZHasWallpaper = false;
 
 /// ZL2 圆角：分组面板与内部行的圆角。
 const double kZRadius = 18.0;
+
+/// 标记子树已经位于一块玻璃表面上（玻璃弹窗 / 玻璃底部弹层内部）。
+///
+/// 处于该作用域内时：
+/// - [ZPanel] 不再叠第二层 backdrop 采样，直接透出宿主玻璃（避免「玻璃叠玻璃」）；
+/// - 按钮、开关等控件改用不带 backdrop 的高光拟玻璃样式。
+class ZGlassScope extends InheritedWidget {
+  const ZGlassScope({super.key, required super.child});
+
+  static ZGlassScope? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<ZGlassScope>();
+
+  static bool isInside(BuildContext context) => maybeOf(context) != null;
+
+  @override
+  bool updateShouldNotify(ZGlassScope oldWidget) => false;
+}
 
 /// 分组面板的着色与文字色工具。
 ///
@@ -45,11 +100,20 @@ class ZStyle {
   final bool hasWallpaper;
   final ColorScheme scheme;
 
-  const ZStyle({required this.hasWallpaper, required this.scheme});
+  /// 液态玻璃开关快照（由 [ZStyle.of] 从作用域读取）。
+  final bool? glass;
+
+  const ZStyle({required this.hasWallpaper, required this.scheme, this.glass});
+
+  bool get _glass => glass ?? kZGlass;
 
   /// 从 BuildContext 推导（需要外部传入 hasWallpaper）。
   factory ZStyle.of(BuildContext context, {required bool hasWallpaper}) =>
-      ZStyle(hasWallpaper: hasWallpaper, scheme: Theme.of(context).colorScheme);
+      ZStyle(
+        hasWallpaper: hasWallpaper,
+        scheme: Theme.of(context).colorScheme,
+        glass: zGlassOf(context),
+      );
 
   /// 面板底色。
   ///
@@ -57,7 +121,7 @@ class ZStyle {
   /// - 液态玻璃：壁纸上用更透的深色玻璃（保证白字可读），无壁纸时用
   ///   半透明 surface —— 实际观感由 [ZPanel] 的模糊 + 高光渐变负责。
   Color get panelColor {
-    if (kZGlass) {
+    if (_glass) {
       return hasWallpaper
           ? Colors.black.withValues(alpha: 0.30)
           : scheme.surface.withValues(alpha: 0.55);
@@ -71,16 +135,18 @@ class ZStyle {
   Color get titleColor => hasWallpaper ? Colors.white : scheme.onSurface;
 
   /// 次要说明文字色。
-  Color get subColor =>
-      hasWallpaper ? Colors.white.withValues(alpha: 0.62) : scheme.onSurfaceVariant;
+  Color get subColor => hasWallpaper
+      ? Colors.white.withValues(alpha: 0.62)
+      : scheme.onSurfaceVariant;
 
   /// 分隔线色。
-  Color get dividerColor =>
-      hasWallpaper ? Colors.white.withValues(alpha: 0.10) : scheme.outlineVariant;
+  Color get dividerColor => hasWallpaper
+      ? Colors.white.withValues(alpha: 0.10)
+      : scheme.outlineVariant;
 
   /// 面板描边色：液态玻璃下是一圈高光边，普通模式仅用于在壁纸上勾出边界。
   Color get borderColor {
-    if (kZGlass) {
+    if (_glass) {
       return hasWallpaper
           ? Colors.white.withValues(alpha: 0.34)
           : Colors.white.withValues(alpha: 0.65);
@@ -106,7 +172,7 @@ class ZPanel extends StatelessWidget {
       children: children,
     );
 
-    if (!kZGlass) {
+    if (!zGlassOf(context)) {
       return Container(
         decoration: BoxDecoration(
           color: style.panelColor,
@@ -117,8 +183,16 @@ class ZPanel extends StatelessWidget {
       );
     }
 
-    // 液态玻璃：投影 → 圆角裁切 + 背后模糊 → 光学玻璃壳（厚度/边缘聚光/光泽）。
-    // 模糊必须夹在 ClipRRect 里，否则会把屏幕边缘之外的内容也一起拖进来。
+    // 已在玻璃弹窗/弹层内：不再叠第二层 backdrop 采样，直接透出宿主玻璃表面。
+    if (ZGlassScope.maybeOf(context) != null) {
+      return Padding(
+        padding: const EdgeInsets.all(1),
+        child: content,
+      );
+    }
+
+    // 液态玻璃：阴影留在外侧，玻璃本体（折射/高光/裁切）交给 LiquidGlass，
+    // 不再手写 BackdropFilter —— 否则会重复采样背景。
     final tint = style.panelColor;
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -131,19 +205,13 @@ class ZPanel extends StatelessWidget {
           ),
         ],
       ),
-      child: ClipRRect(
+      child: LiquidGlass(
         borderRadius: radius,
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: kZGlassBlur, sigmaY: kZGlassBlur),
-          child: LiquidGlass(
-            borderRadius: radius,
-            tint: tint,
-            edgeColor: style.borderColor,
-            child: Padding(
-              padding: const EdgeInsets.all(1),
-              child: content,
-            ),
-          ),
+        tint: tint,
+        quality: GlassQuality.premium,
+        child: Padding(
+          padding: const EdgeInsets.all(1),
+          child: content,
         ),
       ),
     );
@@ -283,14 +351,30 @@ class ZSwitch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final trackH = (size * 0.7).clamp(22.0, 32.0).toDouble();
-    final trackW = trackH * 1.7;
-    final thumb = trackH - 6.0;
+    final trackH = (size * 0.7).clamp(24.0, 32.0).toDouble();
+    final trackW = trackH * 2.05;
+
+    // 玻璃模式直接使用库的原生 GlassSwitch：滑块本身是一整块液态玻璃透镜，
+    // 按下/长按/横向拖动会像 iOS 开关一样抬起并折射背景。
+    if (zGlassOf(context)) {
+      return GlassSwitch(
+        value: value,
+        onChanged: enabled ? onChanged : null,
+        width: trackW,
+        height: trackH,
+        activeColor: kZAccent,
+        inactiveColor: (borderColor ?? Colors.black).withValues(
+          alpha: borderColor == null ? 0.30 : 0.22,
+        ),
+        quality: GlassQuality.premium,
+      );
+    }
+
     final offTrack =
         (borderColor ?? Theme.of(context).colorScheme.outlineVariant)
             .withValues(alpha: 0.32);
     final onTrack = enabled ? kZAccent : kZAccent.withValues(alpha: 0.4);
-
+    final thumb = trackH - 6.0;
     return GestureDetector(
       onTap: enabled ? () => onChanged(!value) : null,
       child: AnimatedContainer(
@@ -350,6 +434,70 @@ class ZCheck extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    if (zGlassOf(context)) {
+      final active = value;
+      final accent = enabled ? kZAccent : kZAccent.withValues(alpha: 0.45);
+      final dark = theme.brightness == Brightness.dark;
+      final lightSurface = !dark && !kZHasWallpaper;
+      return GestureDetector(
+        onTap: enabled && onChanged != null ? () => onChanged!(!value) : null,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: active
+                ? LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      Color.lerp(accent, Colors.white, 0.34)!,
+                      accent.withValues(alpha: enabled ? 0.88 : 0.45),
+                      Color.lerp(accent, Colors.black, 0.16)!,
+                    ],
+                  )
+                : LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: lightSurface
+                        ? [
+                            Colors.white.withValues(alpha: 0.88),
+                            theme.colorScheme.outlineVariant
+                                .withValues(alpha: 0.22),
+                          ]
+                        : [
+                            Colors.white.withValues(alpha: 0.32),
+                            Colors.white.withValues(alpha: 0.08),
+                          ],
+                  ),
+            border: Border.all(
+              color: active
+                  ? Colors.white.withValues(alpha: 0.55)
+                  : (borderColor ??
+                          (lightSurface
+                              ? theme.colorScheme.outlineVariant
+                              : Colors.white))
+                      .withValues(alpha: lightSurface ? 0.65 : 0.45),
+              width: 1.2,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: active
+                    ? accent.withValues(alpha: 0.35)
+                    : Colors.black.withValues(alpha: 0.12),
+                blurRadius: active ? 10 : 6,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: value
+              ? Icon(Icons.check, size: size * 0.62, color: Colors.white)
+              : null,
+        ),
+      );
+    }
     final dim = (borderColor ?? Theme.of(context).colorScheme.outlineVariant)
         .withValues(alpha: 0.55);
     final accent = enabled ? kZAccent : kZAccent.withValues(alpha: 0.4);
@@ -404,15 +552,53 @@ class ZSegmentedCircles<V> extends StatelessWidget {
               width: size,
               height: size,
               margin: const EdgeInsets.only(left: 6),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: value == o.value ? kZAccent : Colors.transparent,
-                border: Border.all(
-                  color:
-                      value == o.value ? kZAccent : onSurface.withValues(alpha: 0.35),
-                  width: 2,
-                ),
-              ),
+              decoration: zGlassOf(context)
+                  ? BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: value == o.value
+                          ? LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: [
+                                Color.lerp(kZAccent, Colors.white, 0.34)!,
+                                kZAccent.withValues(alpha: 0.86),
+                                Color.lerp(kZAccent, Colors.black, 0.16)!,
+                              ],
+                            )
+                          : LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: [
+                                Colors.white.withValues(alpha: 0.30),
+                                Colors.white.withValues(alpha: 0.06),
+                              ],
+                            ),
+                      border: Border.all(
+                        color: value == o.value
+                            ? Colors.white.withValues(alpha: 0.55)
+                            : Colors.white.withValues(alpha: 0.42),
+                        width: 1.2,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: value == o.value
+                              ? kZAccent.withValues(alpha: 0.34)
+                              : Colors.black.withValues(alpha: 0.12),
+                          blurRadius: value == o.value ? 10 : 6,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    )
+                  : BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: value == o.value ? kZAccent : Colors.transparent,
+                      border: Border.all(
+                        color: value == o.value
+                            ? kZAccent
+                            : onSurface.withValues(alpha: 0.35),
+                        width: 2,
+                      ),
+                    ),
               child: Icon(
                 value == o.value ? Icons.check : o.icon,
                 size: size * 0.53,
@@ -453,7 +639,8 @@ class ZBadge extends StatelessWidget {
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.13),
         borderRadius: BorderRadius.circular(20),
-        border: outlined ? Border.all(color: color.withValues(alpha: 0.28)) : null,
+        border:
+            outlined ? Border.all(color: color.withValues(alpha: 0.28)) : null,
       ),
       child: Text(
         label,
@@ -562,56 +749,6 @@ class ZSheetRow extends StatelessWidget {
   }
 }
 
-/// ZL2 风格的顶部搜索框（圆角填充、无边框）。
-class ZSearchField extends StatelessWidget {
-  final TextEditingController controller;
-  final String hint;
-  final ValueChanged<String>? onSubmitted;
-  final ValueChanged<String>? onChanged;
-  final Widget? trailing;
-
-  const ZSearchField({
-    super.key,
-    required this.controller,
-    required this.hint,
-    this.onSubmitted,
-    this.onChanged,
-    this.trailing,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Container(
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(14),
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 14),
-      child: Row(
-        children: [
-          Icon(Icons.search, size: 20, color: scheme.onSurfaceVariant),
-          const SizedBox(width: 10),
-          Expanded(
-            child: TextField(
-              controller: controller,
-              onSubmitted: onSubmitted,
-              onChanged: onChanged,
-              decoration: InputDecoration(
-                hintText: S.t(hint),
-                border: InputBorder.none,
-                isDense: true,
-                contentPadding: const EdgeInsets.symmetric(vertical: 13),
-              ),
-            ),
-          ),
-          if (trailing != null) trailing!,
-        ],
-      ),
-    );
-  }
-}
-
 /// ZL2 风格的沉浸式 AppBar。
 ///
 /// 全局 [appBarTheme] 已把底色设为透明，这里再统一处理「前景色」与「状态栏」，
@@ -685,7 +822,7 @@ class ZAppBar extends StatelessWidget implements PreferredSizeWidget {
       elevation: elevation ?? 0,
       scrolledUnderElevation: scrolledUnderElevation ?? 0,
       backgroundColor: backgroundColor ??
-          (kZGlass
+          (zGlassOf(context)
               ? Colors.transparent // 液态玻璃：染色交给 LiquidGlass 光学层
               : (hasWallpaper ? Colors.transparent : null)),
       foregroundColor: foregroundColor ?? (hasWallpaper ? Colors.white : null),
@@ -699,26 +836,820 @@ class ZAppBar extends StatelessWidget implements PreferredSizeWidget {
               : null),
     );
 
-    // 液态玻璃：顶栏吃一层背景模糊 + 光学玻璃壳（底边聚光/顶部入射光），
-    // 滚动时才有「内容从玻璃下穿过」的质感。顶栏是矩形，圆角传 0。
-    if (!kZGlass) return appBar;
+    // 液态玻璃：顶栏是通栏矩形，圆角传 0；折射/边缘高光由 LiquidGlass 负责，
+    // 内容从玻璃下滚过时底边折射才看得出来。顶栏固定不动，用 premium 档。
+    if (!zGlassOf(context)) return appBar;
     final glassTint = hasWallpaper
         ? Colors.black.withValues(alpha: 0.24)
         : Theme.of(context).colorScheme.surface.withValues(alpha: 0.5);
-    final glassEdge = hasWallpaper
-        ? Colors.white.withValues(alpha: 0.34)
-        : Colors.white.withValues(alpha: 0.6);
-    return ClipRect(
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: kZGlassBlur, sigmaY: kZGlassBlur),
+    return LiquidGlass(
+      borderRadius: BorderRadius.zero,
+      tint: glassTint,
+      quality: GlassQuality.premium,
+      child: appBar,
+    );
+  }
+}
+
+// ==================== 液态玻璃控件 ====================
+
+/// 玻璃风格的按钮：玻璃模式下是带高光渐变与描边的拟玻璃胶囊，
+/// 普通模式下退回与原先一致的 Material 按钮。
+enum ZButtonKind { primary, tonal, outline }
+
+/// 弹窗 / 弹层操作按钮的统一尺寸：取消（outline）与确认（primary）共用，
+/// 保证两种样式并排时高度与最小宽度一致。
+const double kZDialogActionHeight = 40;
+const double kZDialogActionMinWidth = 92;
+const EdgeInsets kZDialogActionPadding = EdgeInsets.symmetric(horizontal: 18);
+
+class ZButton extends StatelessWidget {
+  final VoidCallback? onPressed;
+  final Widget? child;
+  final Widget? icon;
+  final ZButtonKind kind;
+  final Color? color;
+  final EdgeInsetsGeometry? padding;
+  final double? height;
+  final double? minWidth;
+
+  const ZButton({
+    super.key,
+    required this.onPressed,
+    required this.child,
+    this.kind = ZButtonKind.primary,
+    this.color,
+    this.padding,
+    this.height,
+    this.minWidth,
+  }) : icon = null;
+
+  const ZButton.tonal({
+    super.key,
+    required this.onPressed,
+    required this.child,
+    this.color,
+    this.padding,
+    this.height,
+    this.minWidth,
+  })  : kind = ZButtonKind.tonal,
+        icon = null;
+
+  const ZButton.outline({
+    super.key,
+    required this.onPressed,
+    required this.child,
+    this.color,
+    this.padding,
+    this.height,
+    this.minWidth,
+  })  : kind = ZButtonKind.outline,
+        icon = null;
+
+  const ZButton.icon({
+    super.key,
+    required this.onPressed,
+    required this.icon,
+    required Widget label,
+    this.kind = ZButtonKind.primary,
+    this.color,
+    this.padding,
+    this.height,
+    this.minWidth,
+  }) : child = label;
+
+  const ZButton.outlineIcon({
+    super.key,
+    required this.onPressed,
+    required this.icon,
+    required Widget label,
+    this.color,
+    this.padding,
+    this.height,
+    this.minWidth,
+  })  : kind = ZButtonKind.outline,
+        child = label;
+
+  Widget _content(Color fg) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        if (icon != null) ...[
+          IconTheme.merge(
+            data: IconThemeData(size: 18, color: fg),
+            child: icon!,
+          ),
+          const SizedBox(width: 8),
+        ],
+        DefaultTextStyle.merge(
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 0.1,
+            color: fg,
+          ),
+          child: child ?? const SizedBox.shrink(),
+        ),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final disabled = onPressed == null;
+
+    if (!zGlassOf(context)) {
+      final minSize = (height == null && minWidth == null)
+          ? null
+          : Size(minWidth ?? 0, height ?? 0);
+      if (kind == ZButtonKind.outline) {
+        return OutlinedButton(
+          onPressed: onPressed,
+          style: OutlinedButton.styleFrom(
+            padding: padding,
+            minimumSize: minSize,
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            side: color == null ? null : BorderSide(color: color!),
+          ),
+          child: _content(color ?? scheme.primary),
+        );
+      }
+      if (kind == ZButtonKind.tonal) {
+        return FilledButton.tonal(
+          onPressed: onPressed,
+          style: FilledButton.styleFrom(
+            padding: padding,
+            minimumSize: minSize,
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+          child: _content(color ?? scheme.onSecondaryContainer),
+        );
+      }
+      return FilledButton(
+        onPressed: onPressed,
+        style: FilledButton.styleFrom(
+          backgroundColor: color,
+          padding: padding,
+          minimumSize: minSize,
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        ),
+        child: _content(Colors.white),
+      );
+    }
+
+    final inGlass = ZGlassScope.isInside(context);
+    final onWallpaper = !inGlass && kZHasWallpaper;
+    final base = color ?? kZAccent;
+
+    // 使用库的 GlassButton：真正的玻璃 shader 表面 + Apple 的按压膨胀/拖拽
+    // 弹性 + 触碰光晕，而不是自绘渐变。
+    final GlassButtonStyle gStyle;
+    Color? tint;
+    final Color fg;
+    switch (kind) {
+      case ZButtonKind.primary:
+        gStyle = GlassButtonStyle.prominent;
+        tint = base;
+        fg = base.computeLuminance() > 0.55 ? Colors.black : Colors.white;
+      case ZButtonKind.tonal:
+        gStyle = GlassButtonStyle.filled;
+        tint = base.withValues(alpha: 0.38);
+        fg = onWallpaper ? Colors.white : scheme.onSurface;
+      case ZButtonKind.outline:
+        gStyle = GlassButtonStyle.clear;
+        tint = color?.withValues(alpha: 0.25);
+        fg = onWallpaper ? Colors.white : (color ?? scheme.primary);
+    }
+
+    final button = GlassButton.custom(
+      onTap: onPressed ?? () {},
+      enabled: !disabled,
+      height: height ?? 48,
+      shape: const LiquidRoundedSuperellipse(borderRadius: 1000),
+      style: gStyle,
+      tintColor: tint,
+      quality: GlassQuality.premium,
+      useOwnLayer: true,
+      child: Padding(
+        padding:
+            padding ?? EdgeInsets.symmetric(horizontal: icon != null ? 18 : 22),
+        child: _content(fg),
+      ),
+    );
+    if (minWidth == null) return button;
+    return ConstrainedBox(
+      constraints: BoxConstraints(minWidth: minWidth!),
+      child: button,
+    );
+  }
+}
+
+/// 玻璃图标按钮：直接转发到库的 [GlassIconButton]，不再手绘玻璃特效。
+/// 非玻璃模式回退到普通 [IconButton]。
+class ZIconButton extends StatelessWidget {
+  final Widget icon;
+  final VoidCallback? onPressed;
+  final String? tooltip;
+  final Color? color;
+  final double? iconSize;
+  final VisualDensity? visualDensity;
+  final double size;
+  final bool filled;
+
+  const ZIconButton({
+    super.key,
+    required this.icon,
+    required this.onPressed,
+    this.tooltip,
+    this.color,
+    this.iconSize,
+    this.visualDensity,
+    this.size = 40,
+  }) : filled = false;
+
+  const ZIconButton.filled({
+    super.key,
+    required this.icon,
+    required this.onPressed,
+    this.tooltip,
+    this.color,
+    this.iconSize,
+    this.visualDensity,
+    this.size = 42,
+  }) : filled = true;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!zGlassOf(context)) {
+      if (filled) {
+        return IconButton.filled(
+          icon: icon,
+          onPressed: onPressed,
+          tooltip: tooltip,
+          iconSize: iconSize,
+          color: color,
+        );
+      }
+      return IconButton(
+        icon: icon,
+        onPressed: onPressed,
+        tooltip: tooltip,
+        iconSize: iconSize,
+        color: color,
+        visualDensity: visualDensity,
+      );
+    }
+
+    final theme = Theme.of(context);
+    final base = color ?? kZAccent;
+    final Color resolvedIconColor;
+    if (filled) {
+      resolvedIconColor =
+          base.computeLuminance() > 0.55 ? Colors.black : Colors.white;
+    } else {
+      resolvedIconColor =
+          color ?? IconTheme.of(context).color ?? theme.colorScheme.onSurface;
+    }
+
+    final button = GlassIconButton(
+      icon: icon,
+      onPressed: onPressed,
+      size: size,
+      iconSize: iconSize,
+      iconColor: resolvedIconColor,
+      style: filled ? GlassButtonStyle.prominent : GlassButtonStyle.clear,
+      tintColor: filled ? base : null,
+      useOwnLayer: true,
+      quality: GlassQuality.premium,
+    );
+    if (tooltip == null) return button;
+    return Tooltip(message: tooltip!, child: button);
+  }
+}
+
+// ==================== 液态玻璃输入 / 分段控件 ====================
+
+/// 文本框：玻璃模式直接用库的 [GlassTextField]，普通模式退回 Material [TextField]。
+/// 调用方无需关心当前是否开启液态玻璃。
+class ZTextField extends StatelessWidget {
+  final TextEditingController? controller;
+  final bool autofocus;
+  final bool obscureText;
+  final String? placeholder;
+  final TextStyle? placeholderStyle;
+  final TextStyle? textStyle;
+  final TextInputType? keyboardType;
+  final TextInputAction? textInputAction;
+  final ValueChanged<String>? onChanged;
+  final ValueChanged<String>? onSubmitted;
+  final int? minLines;
+  final int? maxLines;
+  final TextAlign textAlign;
+  final Widget? prefixIcon;
+  final Widget? suffixIcon;
+  final VoidCallback? onSuffixTap;
+  final EdgeInsetsGeometry? padding;
+  final double? height;
+  final double radius;
+
+  const ZTextField({
+    super.key,
+    this.controller,
+    this.autofocus = false,
+    this.obscureText = false,
+    this.placeholder,
+    this.placeholderStyle,
+    this.textStyle,
+    this.keyboardType,
+    this.textInputAction,
+    this.onChanged,
+    this.onSubmitted,
+    this.minLines,
+    this.maxLines,
+    this.textAlign = TextAlign.start,
+    this.prefixIcon,
+    this.suffixIcon,
+    this.onSuffixTap,
+    this.padding,
+    this.height,
+    this.radius = 12,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (zGlassOf(context)) {
+      return GlassTextField(
+        controller: controller,
+        autofocus: autofocus,
+        obscureText: obscureText,
+        placeholder: placeholder,
+        placeholderStyle: placeholderStyle,
+        textStyle: textStyle,
+        keyboardType: keyboardType,
+        textInputAction: textInputAction,
+        onChanged: onChanged,
+        onSubmitted: onSubmitted,
+        minLines: minLines,
+        maxLines: maxLines ?? 1,
+        textAlign: textAlign,
+        prefixIcon: prefixIcon,
+        suffixIcon: suffixIcon,
+        onSuffixTap: onSuffixTap,
+        padding: padding ??
+            const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 12,
+            ),
+        height: height,
+        shape: LiquidRoundedRectangle(borderRadius: radius),
+        useOwnLayer: true,
+        quality: GlassQuality.premium,
+      );
+    }
+
+    final scheme = Theme.of(context).colorScheme;
+    final field = TextField(
+      controller: controller,
+      autofocus: autofocus,
+      obscureText: obscureText,
+      keyboardType: keyboardType,
+      textInputAction: textInputAction,
+      onChanged: onChanged,
+      onSubmitted: onSubmitted,
+      minLines: minLines,
+      maxLines: maxLines ?? 1,
+      textAlign: textAlign,
+      style: textStyle,
+      decoration: InputDecoration(
+        hintText: placeholder,
+        hintStyle: placeholderStyle,
+        prefixIcon: prefixIcon,
+        suffixIcon: suffixIcon == null
+            ? null
+            : (onSuffixTap == null
+                ? suffixIcon
+                : GestureDetector(onTap: onSuffixTap, child: suffixIcon)),
+        isDense: height != null,
+        contentPadding: padding ??
+            EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: height == null ? 12 : 10,
+            ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(radius),
+          borderSide: BorderSide(color: scheme.outlineVariant),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(radius),
+          borderSide: BorderSide(color: scheme.outlineVariant),
+        ),
+      ),
+    );
+    if (height == null) return field;
+    return SizedBox(height: height, child: field);
+  }
+}
+
+/// 搜索框：玻璃模式直接用库的 [GlassSearchBar]，普通模式退回圆角填充样式。
+class ZSearchBar extends StatelessWidget {
+  final TextEditingController controller;
+  final String placeholder;
+  final ValueChanged<String>? onChanged;
+  final ValueChanged<String>? onSubmitted;
+
+  const ZSearchBar({
+    super.key,
+    required this.controller,
+    required this.placeholder,
+    this.onChanged,
+    this.onSubmitted,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (zGlassOf(context)) {
+      return GlassSearchBar(
+        controller: controller,
+        placeholder: placeholder,
+        onChanged: onChanged,
+        onSubmitted: onSubmitted,
+        useOwnLayer: true,
+        quality: GlassQuality.premium,
+      );
+    }
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      child: Row(
+        children: [
+          Icon(Icons.search, size: 20, color: scheme.onSurfaceVariant),
+          const SizedBox(width: 10),
+          Expanded(
+            child: TextField(
+              controller: controller,
+              onChanged: onChanged,
+              onSubmitted: onSubmitted,
+              decoration: InputDecoration(
+                hintText: placeholder,
+                border: InputBorder.none,
+                isDense: true,
+                contentPadding: const EdgeInsets.symmetric(vertical: 13),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 分段选择项。
+class ZSegmentOption<V> {
+  final V value;
+  final String label;
+  final Widget? icon;
+
+  const ZSegmentOption({required this.value, required this.label, this.icon});
+}
+
+/// 分段切换条：玻璃模式用库的 [GlassSegmentedControl]，
+/// 普通模式退回 Material [SegmentedButton]。
+class ZSegmentedControl<V> extends StatelessWidget {
+  final List<ZSegmentOption<V>> segments;
+  final V selected;
+  final ValueChanged<V> onChanged;
+  final double height;
+  final TextStyle? textStyle;
+
+  const ZSegmentedControl({
+    super.key,
+    required this.segments,
+    required this.selected,
+    required this.onChanged,
+    this.height = 44,
+    this.textStyle,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (!zGlassOf(context)) {
+      return SegmentedButton<V>(
+        segments: [
+          for (final s in segments)
+            ButtonSegment<V>(
+              value: s.value,
+              label: Text(s.label),
+              icon: s.icon,
+            ),
+        ],
+        selected: {selected},
+        showSelectedIcon: false,
+        onSelectionChanged: (selection) => onChanged(selection.first),
+        style: SegmentedButton.styleFrom(
+          visualDensity: VisualDensity.compact,
+          textStyle: textStyle,
+        ),
+      );
+    }
+    final index = segments.indexWhere((s) => s.value == selected);
+    return GlassSegmentedControl(
+      segments: [
+        for (final s in segments) GlassSegment(label: s.label, icon: s.icon),
+      ],
+      selectedIndex: index < 0 ? 0 : index,
+      onSegmentSelected: (i) => onChanged(segments[i].value),
+      height: height,
+      useOwnLayer: true,
+      quality: GlassQuality.premium,
+      selectedTextStyle: textStyle,
+      unselectedTextStyle: textStyle,
+    );
+  }
+}
+
+/// 液态玻璃悬浮按钮（FAB）：圆形图标按钮或带文字的胶囊按钮。
+class ZFab extends StatelessWidget {
+  final VoidCallback? onPressed;
+  final Widget icon;
+  final Widget? label;
+  final String? tooltip;
+  final Color? color;
+
+  const ZFab({
+    super.key,
+    required this.onPressed,
+    required this.icon,
+    this.label,
+    this.tooltip,
+    this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (!zGlassOf(context)) {
+      if (label == null) {
+        return FloatingActionButton(
+          onPressed: onPressed,
+          tooltip: tooltip,
+          child: icon,
+        );
+      }
+      return FloatingActionButton.extended(
+        onPressed: onPressed,
+        tooltip: tooltip,
+        icon: icon,
+        label: label!,
+      );
+    }
+
+    final base = color ?? kZAccent;
+    final fg = base.computeLuminance() > 0.55 ? Colors.black : Colors.white;
+    final Widget body = Padding(
+      padding: EdgeInsets.symmetric(horizontal: label == null ? 16 : 20),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          IconTheme.merge(
+            data: IconThemeData(color: fg, size: 24),
+            child: icon,
+          ),
+          if (label != null) ...[
+            const SizedBox(width: 8),
+            DefaultTextStyle.merge(
+              style: TextStyle(
+                color: fg,
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+              ),
+              child: label!,
+            ),
+          ],
+        ],
+      ),
+    );
+
+    Widget fab = GlassButton.custom(
+      onTap: onPressed ?? () {},
+      enabled: onPressed != null,
+      width: label == null ? 56 : null,
+      height: 56,
+      shape: label == null
+          ? const LiquidOval()
+          : const LiquidRoundedSuperellipse(borderRadius: 1000),
+      style: GlassButtonStyle.prominent,
+      tintColor: base,
+      quality: GlassQuality.premium,
+      useOwnLayer: true,
+      child: body,
+    );
+    if (tooltip != null) {
+      fab = Tooltip(message: tooltip!, child: fab);
+    }
+    return fab;
+  }
+}
+
+/// 玻璃弹窗表面：替代自定义的 `Dialog(child: ...)`。
+class ZDialogSurface extends StatelessWidget {
+  final Widget child;
+  final EdgeInsets? insetPadding;
+  final double radius;
+  final Color? tint;
+
+  const ZDialogSurface({
+    super.key,
+    required this.child,
+    this.insetPadding,
+    this.radius = 28,
+    this.tint,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (!zGlassOf(context)) {
+      return Dialog(
+        insetPadding: insetPadding,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(radius),
+        ),
+        child: child,
+      );
+    }
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      insetPadding: insetPadding ??
+          const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 560),
         child: LiquidGlass(
-          borderRadius: BorderRadius.zero,
-          tint: glassTint,
-          edgeColor: glassEdge,
-          animateSheen: false,
-          child: appBar,
+          borderRadius: BorderRadius.circular(radius),
+          tint: tint,
+          quality: GlassQuality.premium,
+          child: ZGlassScope(child: child),
         ),
       ),
     );
   }
+}
+
+/// 玻璃确认/提示弹窗：即原 `AlertDialog` 的玻璃版（参数保持兼容）。
+class ZDialog extends StatelessWidget {
+  final Widget? title;
+  final Widget? content;
+  final List<Widget>? actions;
+  final EdgeInsetsGeometry? titlePadding;
+  final EdgeInsetsGeometry? contentPadding;
+  final EdgeInsetsGeometry? actionsPadding;
+  final EdgeInsets? insetPadding;
+  final MainAxisAlignment? actionsAlignment;
+  final bool scrollable;
+
+  const ZDialog({
+    super.key,
+    this.title,
+    this.content,
+    this.actions,
+    this.titlePadding,
+    this.contentPadding,
+    this.actionsPadding,
+    this.insetPadding,
+    this.actionsAlignment,
+    this.scrollable = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (!zGlassOf(context)) {
+      return AlertDialog(
+        title: title,
+        content: content,
+        actions: actions,
+        titlePadding: titlePadding,
+        contentPadding: contentPadding,
+        actionsPadding: actionsPadding,
+        insetPadding: insetPadding ??
+            const EdgeInsets.symmetric(horizontal: 40, vertical: 24),
+        actionsAlignment: actionsAlignment,
+        scrollable: scrollable,
+      );
+    }
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final hasTitle = title != null;
+    final hasContent = content != null;
+    final hasActions = actions != null && actions!.isNotEmpty;
+
+    Widget body = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (hasTitle)
+          Padding(
+            padding: titlePadding ??
+                EdgeInsets.fromLTRB(24, 22, 24, hasContent ? 12 : 22),
+            child: DefaultTextStyle.merge(
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: scheme.onSurface,
+              ),
+              child: title!,
+            ),
+          ),
+        if (hasContent)
+          Flexible(
+            child: Padding(
+              padding: contentPadding ??
+                  EdgeInsets.fromLTRB(24, hasTitle ? 0 : 22, 24, 8),
+              child: DefaultTextStyle.merge(
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  height: 1.5,
+                  color: scheme.onSurfaceVariant,
+                ),
+                child: scrollable
+                    ? SingleChildScrollView(child: content)
+                    : content!,
+              ),
+            ),
+          ),
+        if (hasActions)
+          Padding(
+            padding: actionsPadding ?? const EdgeInsets.fromLTRB(24, 8, 24, 18),
+            child: OverflowBar(
+              alignment: actionsAlignment ?? MainAxisAlignment.end,
+              overflowAlignment: OverflowBarAlignment.end,
+              spacing: 8,
+              overflowSpacing: 8,
+              children: actions!,
+            ),
+          ),
+      ],
+    );
+
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      insetPadding: insetPadding ??
+          const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minWidth: 280, maxWidth: 520),
+        child: LiquidGlass(
+          borderRadius: BorderRadius.circular(28),
+          quality: GlassQuality.premium,
+          child: ZGlassScope(child: body),
+        ),
+      ),
+    );
+  }
+}
+
+/// 玻璃底部弹层：普通模式下等价于原 `showZSheet`，
+/// 玻璃模式下把整个弹层变成顶部圆角的玻璃表面，内部 ZPanel 自动透明化。
+Future<R?> showZSheet<R>({
+  required BuildContext context,
+  required WidgetBuilder builder,
+  bool isScrollControlled = false,
+  bool showDragHandle = false,
+  bool enableDrag = true,
+  Color? backgroundColor,
+  ShapeBorder? shape,
+}) {
+  if (!zGlassOf(context)) {
+    return showModalBottomSheet<R>(
+      context: context,
+      isScrollControlled: isScrollControlled,
+      showDragHandle: showDragHandle,
+      enableDrag: enableDrag,
+      backgroundColor: backgroundColor,
+      shape: shape,
+      builder: builder,
+    );
+  }
+  return showModalBottomSheet<R>(
+    context: context,
+    isScrollControlled: isScrollControlled,
+    showDragHandle: showDragHandle,
+    enableDrag: enableDrag,
+    backgroundColor: Colors.transparent,
+    elevation: 0,
+    shape: shape,
+    builder: (ctx) => LiquidGlass(
+      shape: const LiquidVerticalRoundedSuperellipse(
+        topRadius: 28,
+        bottomRadius: 0,
+      ),
+      quality: GlassQuality.premium,
+      child: ZGlassScope(child: builder(ctx)),
+    ),
+  );
 }

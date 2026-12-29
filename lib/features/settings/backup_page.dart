@@ -62,18 +62,24 @@ class _BackupPageState extends State<BackupPage> {
   Future<void> _restore(BackupInfo info) async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => ZDialog(
         title: const Text('恢复备份'),
         content: Text(
           '将用该备份覆盖当前的 ${info.serverCount} 台服务器配置和全部设置。\n'
           '当前配置会丢失（可先做一次备份）。确定恢复吗？',
         ),
         actions: [
-          TextButton(
+          ZButton.outline(
+            height: kZDialogActionHeight,
+            minWidth: kZDialogActionMinWidth,
+            padding: kZDialogActionPadding,
             onPressed: () => Navigator.pop(ctx, false),
             child: const Text('取消'),
           ),
-          FilledButton(
+          ZButton(
+            height: kZDialogActionHeight,
+            minWidth: kZDialogActionMinWidth,
+            padding: kZDialogActionPadding,
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('恢复'),
           ),
@@ -115,6 +121,8 @@ class _BackupPageState extends State<BackupPage> {
       appBar: ZAppBar(
           title: const Text('数据备份'), backgroundColor: Colors.transparent),
       body: Responsive.centerContent(ListView(
+        // 面板内含玻璃：关闭列表项默认 RepaintBoundary
+        addRepaintBoundaries: false,
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
         children: [
           ZPanel(style: st, children: [
@@ -122,9 +130,9 @@ class _BackupPageState extends State<BackupPage> {
               title: '自动备份',
               subtitle: '每天首次使用时自动备份配置到本地；服务器变更后也会自动保存',
               style: st,
-              trailing: ZCheck(
+              trailing: ZSwitch(
                 value: _autoEnabled,
-                size: 26,
+                size: 40,
                 borderColor: st.subColor,
                 onChanged: (v) async {
                   await BackupService.setAutoEnabled(v);
@@ -164,8 +172,10 @@ class _BackupPageState extends State<BackupPage> {
                         '${b.serverCount} 台服务器 · ${b.appVersion ?? "未知版本"} · '
                         '${(b.sizeBytes / 1024).toStringAsFixed(1)} KB',
                       ),
-                      trailing: TextButton(
+                      trailing: ZButton.outline(
                         onPressed: _busy ? null : () => _restore(b),
+                        height: 34,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
                         child: const Text('恢复'),
                       ),
                     ),
