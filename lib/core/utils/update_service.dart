@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../l10n/strings.dart';
+import '../services/live_activity_service.dart';
 import '../widgets/update_dialog.dart';
 import '../widgets/z_widgets.dart';
 import 'update_info.dart';
@@ -215,6 +216,10 @@ class UpdateService {
     // 进度值，范围为 0~1；原生推送前为 null，显示不确定进度条转圈。
     final progress = ValueNotifier<double?>(null);
     StreamSubscription<dynamic>? progressSub;
+    final apkName = info.apkName.isNotEmpty ? info.apkName : S.t('更新安装包');
+    LiveActivityService.instance.updateAppUpdateDownload(
+      LiveDownloadTask(name: apkName),
+    );
 
     try {
       progressSub = _progressChannel.receiveBroadcastStream().listen((event) {
@@ -223,6 +228,15 @@ class UpdateService {
           if (percent is num) {
             progress.value = percent.clamp(0.0, 1.0).toDouble();
           }
+          final downloaded = (event['downloaded'] as num?)?.toInt() ?? 0;
+          final total = (event['total'] as num?)?.toInt() ?? 0;
+          LiveActivityService.instance.updateAppUpdateDownload(
+            LiveDownloadTask(
+              name: apkName,
+              receivedBytes: downloaded,
+              totalBytes: total,
+            ),
+          );
         }
       });
 
@@ -280,6 +294,7 @@ class UpdateService {
     } finally {
       await progressSub?.cancel();
       progress.dispose();
+      LiveActivityService.instance.clearAppUpdateDownload();
       _downloading = false;
     }
   }

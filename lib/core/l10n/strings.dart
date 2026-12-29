@@ -489,6 +489,7 @@ class S {
     '{0} 名玩家': '{0} players',
     '已选 {0} 人': '{0} selected',
     '检测中': 'Checking',
+    '连接中': 'Connecting',
     '点击重试': 'Tap to retry',
     '{0} 人': '{0} players',
     '进入控制台': 'Open console',

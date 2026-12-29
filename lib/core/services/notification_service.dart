@@ -20,6 +20,13 @@ class NotificationService {
   static const String _channelName = '服务器状态监控';
   static const String _channelDesc = '服务器离线、恢复与玩家上线提醒';
 
+  /// 实时活动（Android 16+ Live Updates）通知 id 与通道。
+  /// 通道 importance 不能是 min，否则系统不会提升为实时活动。
+  static const int liveDownloadsNotificationId = 42002;
+  static const String _downloadsChannelId = 'zv_live_downloads';
+  static const String _downloadsChannelName = '下载任务';
+  static const String _downloadsChannelDesc = '后台下载与更新进度实时活动';
+
   final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
 
@@ -39,6 +46,7 @@ class NotificationService {
       );
       await _plugin.initialize(settings: settings);
       _initialized = true;
+      await _createLiveChannels();
     } catch (e) {
       debugPrint('通知服务初始化失败: $e');
     }
@@ -47,7 +55,7 @@ class NotificationService {
   /// 请求通知权限（Android 13+ 必须运行时授权；更低版本直接视为已授权）。
   ///
   /// 返回最终是否可用。授权被拒时不影响监控继续跑，只是不弹通知。
-  Future<bool> ensurePermission() async {
+  Future<bool> ensurePermission({bool request = true}) async {
     if (kIsWeb) return false;
     await init();
     if (!_initialized) return false;
@@ -55,9 +63,14 @@ class NotificationService {
     try {
       final android = _plugin.resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin>();
-      final granted = await android?.requestNotificationsPermission();
+      final bool? result;
+      if (request) {
+        result = await android?.requestNotificationsPermission();
+      } else {
+        result = await android?.areNotificationsEnabled();
+      }
       // 低版本系统该方法可能返回 null，此时按「已授权」处理
-      _permission = granted ?? true;
+      _permission = result ?? true;
     } catch (e) {
       debugPrint('请求通知权限失败: $e');
       _permission = false;
@@ -112,6 +125,173 @@ class NotificationService {
       );
     } catch (e) {
       debugPrint('发送通知失败: $e');
+    }
+  }
+
+  AndroidFlutterLocalNotificationsPlugin? get _android =>
+      _plugin.resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin>();
+
+  Future<void> _createLiveChannels() async {
+    try {
+      final android = _android;
+      if (android == null) return;
+      await android.createNotificationChannel(const AndroidNotificationChannel(
+        _downloadsChannelId,
+        _downloadsChannelName,
+        description: _downloadsChannelDesc,
+        importance: Importance.defaultImportance,
+        playSound: false,
+        enableVibration: false,
+        showBadge: false,
+      ));
+    } catch (e) {
+      debugPrint('创建实时活动通知通道失败: $e');
+    }
+  }
+
+  AndroidNotificationDetails _liveDetails({
+    required String channelId,
+    required String channelName,
+    required String channelDesc,
+    required String icon,
+    required AndroidNotificationCategory category,
+    required int progress,
+    required bool indeterminate,
+    required String shortCriticalText,
+  }) {
+    return AndroidNotificationDetails(
+      channelId,
+      channelName,
+      channelDescription: channelDesc,
+      icon: icon,
+      importance: Importance.defaultImportance,
+      priority: Priority.defaultPriority,
+      playSound: false,
+      enableVibration: false,
+      channelShowBadge: false,
+      ongoing: true,
+      autoCancel: false,
+      onlyAlertOnce: true,
+      showWhen: false,
+      requestPromotedOngoing: true,
+      shortCriticalText: shortCriticalText,
+      category: category,
+      styleInformation: ProgressStyleInformation(
+        const [ProgressStyleSegment(1000)],
+        progress: progress.clamp(0, 1000),
+        progressIndeterminate: indeterminate,
+        styledByProgress: true,
+      ),
+    );
+  }
+
+  AndroidNotificationDetails _downloadsDetails({
+    required int progress,
+    required bool indeterminate,
+    required String shortCriticalText,
+  }) =>
+      _liveDetails(
+        channelId: _downloadsChannelId,
+        channelName: _downloadsChannelName,
+        channelDesc: _downloadsChannelDesc,
+        icon: 'ic_stat_download',
+        category: AndroidNotificationCategory.progress,
+        progress: progress,
+        indeterminate: indeterminate,
+        shortCriticalText: shortCriticalText,
+      );
+
+  /// 更新下载实时活动通知（不启动前台服务）。
+  Future<bool> showLiveDownloads({
+    required String title,
+    required String body,
+    required int progress,
+    required bool indeterminate,
+    required String shortCriticalText,
+  }) async {
+    if (!await _ensureReady()) return false;
+    try {
+      await _plugin.show(
+        id: liveDownloadsNotificationId,
+        title: title,
+        body: body,
+        payload: 'live_downloads',
+        notificationDetails: NotificationDetails(
+          android: _downloadsDetails(
+            progress: progress,
+            indeterminate: indeterminate,
+            shortCriticalText: shortCriticalText,
+          ),
+        ),
+      );
+      return true;
+    } catch (e) {
+      debugPrint('更新下载实时活动失败: $e');
+      return false;
+    }
+  }
+
+  /// 以数据同步前台服务形式启动 / 更新下载实时活动。
+  Future<bool> startLiveDownloadsForeground({
+    required String title,
+    required String body,
+    required int progress,
+    required bool indeterminate,
+    required String shortCriticalText,
+  }) async {
+    if (!await _ensureReady()) return false;
+    final android = _android;
+    if (android == null) return false;
+    try {
+      await android.startForegroundService(
+        id: liveDownloadsNotificationId,
+        title: title,
+        body: body,
+        payload: 'live_downloads',
+        notificationDetails: _downloadsDetails(
+          progress: progress,
+          indeterminate: indeterminate,
+          shortCriticalText: shortCriticalText,
+        ),
+        startType: AndroidServiceStartType.startSticky,
+        foregroundServiceTypes: const {
+          AndroidServiceForegroundType.foregroundServiceTypeDataSync,
+        },
+      );
+      return true;
+    } catch (e) {
+      debugPrint('启动下载前台服务失败: $e');
+      return false;
+    }
+  }
+
+  Future<void> cancelLive(int id) async {
+    if (!_initialized) return;
+    try {
+      await _plugin.cancel(id: id);
+    } catch (e) {
+      debugPrint('取消实时活动通知失败: $e');
+    }
+  }
+
+  Future<void> stopForegroundService() async {
+    if (!_initialized) return;
+    try {
+      await _android?.stopForegroundService();
+    } catch (e) {
+      debugPrint('停止前台服务失败: $e');
+    }
+  }
+
+  Future<bool> canPostPromotedNotifications() async {
+    await init();
+    if (!_initialized) return false;
+    try {
+      return await _android?.canPostPromotedNotifications() ?? false;
+    } catch (e) {
+      debugPrint('查询实时活动能力失败: $e');
+      return false;
     }
   }
 }

@@ -16,6 +16,12 @@
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
     <!-- Android 13+ 需要运行时授权才能推送通知（状态监控提醒） -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Android 16+ 实时活动（Live Updates / 状态栏胶囊） -->
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
+    <!-- 后台播放音乐 / 下载任务的前台服务 -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <application
         android:label="ZV Manager"
         android:name="${applicationName}"
@@ -43,6 +49,18 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- 音乐播放前台服务：承载 MediaSession + MediaStyle 通知（控制中心媒体卡片） -->
+        <service
+            android:name=".MusicPlaybackService"
+            android:exported="false"
+            android:stopWithTask="false"
+            android:foregroundServiceType="mediaPlayback" />
+        <!-- 实时活动前台服务（由 flutter_local_notifications 提供实现） -->
+        <service
+            android:name="com.dexterous.flutterlocalnotifications.ForegroundService"
+            android:exported="false"
+            android:stopWithTask="true"
+            android:foregroundServiceType="mediaPlayback|dataSync" />
         <!-- 提供 APK 文件给系统安装器访问 -->
         <provider
             android:name="androidx.core.content.FileProvider"

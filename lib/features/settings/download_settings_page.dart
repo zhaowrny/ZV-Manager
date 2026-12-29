@@ -107,13 +107,14 @@ class _DownloadSettingsPageState extends State<DownloadSettingsPage> {
               subtitle: S.f('当前：{0} 个（越大越占带宽，建议 1-3）', [dp.concurrency]),
               style: st,
               leading: Icon(Icons.playlist_play, size: 20, color: st.subColor),
-              trailing: DropdownButton<int>(
+              trailing: ZDropdown<int>(
                 value: dp.concurrency,
-                underline: const SizedBox.shrink(),
-                borderRadius: BorderRadius.circular(12),
-                items: const [1, 2, 3, 4, 5, 6]
-                    .map((n) => DropdownMenuItem(value: n, child: Text('$n')))
-                    .toList(),
+                width: 78,
+                height: 40,
+                options: [
+                  for (final n in const [1, 2, 3, 4, 5, 6])
+                    ZSelectOption(value: n, label: '$n'),
+                ],
                 onChanged: (n) async {
                   if (n == null) return;
                   await dp.setConcurrency(n);

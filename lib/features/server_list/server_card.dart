@@ -224,41 +224,26 @@ class ServerCard extends StatelessWidget {
   }
 
   Widget _buildMenu(BuildContext context, ColorScheme scheme) {
-    return PopupMenuButton<String>(
+    return ZMenuButton(
+      trigger: Padding(
+        padding: const EdgeInsets.all(8),
+        child: Icon(Icons.more_vert, size: 20, color: scheme.onSurfaceVariant),
+      ),
       tooltip: S.t('更多操作'),
-      icon: Icon(Icons.more_vert, size: 20, color: scheme.onSurfaceVariant),
-      padding: EdgeInsets.zero,
-      itemBuilder: (context) => [
-        const PopupMenuItem(
-          value: 'edit',
-          height: 44,
-          child: Row(
-            children: [
-              Icon(Icons.edit_outlined, size: 19),
-              SizedBox(width: 12),
-              T('编辑'),
-            ],
-          ),
+      menuWidth: 180,
+      items: [
+        ZMenuItem(
+          title: S.t('编辑'),
+          icon: const Icon(Icons.edit_outlined),
+          onTap: onEdit,
         ),
-        PopupMenuItem(
-          value: 'delete',
-          height: 44,
-          child: Row(
-            children: [
-              Icon(Icons.delete_outline, size: 19, color: scheme.error),
-              const SizedBox(width: 12),
-              T('删除', style: TextStyle(color: scheme.error)),
-            ],
-          ),
+        ZMenuItem(
+          title: S.t('删除'),
+          icon: const Icon(Icons.delete_outline),
+          destructive: true,
+          onTap: onDelete,
         ),
       ],
-      onSelected: (value) {
-        if (value == 'edit') {
-          onEdit();
-        } else if (value == 'delete') {
-          onDelete();
-        }
-      },
     );
   }
 
@@ -332,7 +317,7 @@ class ServerCard extends StatelessWidget {
               child: _MetricTile(
                 icon: Icons.network_ping_rounded,
                 label: S.t('延迟'),
-                value: latencyMs != null ? '${latencyMs}ms' : '—',
+                value: online && latencyMs != null ? '${latencyMs}ms' : '—',
                 color: const Color(0xFF42A5F5),
               ),
             ),

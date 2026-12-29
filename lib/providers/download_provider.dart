@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:path_provider/path_provider.dart';
 import '../core/services/download_manager.dart';
+import '../core/services/live_activity_service.dart';
 import '../core/services/modrinth_api.dart';
 import '../core/services/mirror_service.dart';
 import 'server_provider.dart';
@@ -17,6 +18,27 @@ class DownloadProvider extends ChangeNotifier {
   );
 
   ServerConfig? uploadTarget; // 下载完成后自动上传到的服务器
+
+  DownloadProvider() {
+    manager.addListener(_syncLiveActivity);
+  }
+
+  /// 下载队列变化时，把进行中/排队中的任务汇总给实时活动通知。
+  void _syncLiveActivity() {
+    final active = <LiveDownloadTask>[];
+    for (final t in manager.tasks) {
+      if (t.status == DownloadStatus.running ||
+          t.status == DownloadStatus.queued) {
+        active.add(LiveDownloadTask(
+          name: t.fileName,
+          receivedBytes: t.receivedBytes,
+          totalBytes: t.totalBytes,
+          speedBps: t.status == DownloadStatus.running ? t.speed : 0,
+        ));
+      }
+    }
+    LiveActivityService.instance.updateManagerDownloads(active);
+  }
 
   Future<void> init() async {
     await mirror.load();
@@ -99,6 +121,8 @@ class DownloadProvider extends ChangeNotifier {
 
   @override
   void dispose() {
+    manager.removeListener(_syncLiveActivity);
+    LiveActivityService.instance.updateManagerDownloads(const []);
     manager.dispose();
     mirror.dispose();
     super.dispose();

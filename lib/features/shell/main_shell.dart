@@ -76,10 +76,13 @@ class _MainShellState extends State<MainShell> {
       const MusicPage(),
       const SettingsPage(),
     ];
-    // 平板 / 横屏宽屏：左侧 Rail 常驻，右侧内容；窄屏仍用底部胶囊。
+    // 平板 / 横屏宽屏：左侧 Rail 常驻，右侧内容；窄屏或高度不足的
+    // 手机横屏仍用底部胶囊，避免 Rail 因高度不够被裁掉选项。
     return LayoutBuilder(
       builder: (context, constraints) {
-        if (constraints.maxWidth >= Responsive.tablet) {
+        final useRail = constraints.maxWidth >= Responsive.tablet &&
+            constraints.maxHeight >= 600;
+        if (useRail) {
           return Scaffold(
             body: Row(
               children: [

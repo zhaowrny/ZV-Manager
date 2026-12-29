@@ -5,6 +5,7 @@ import 'dart:io' as io;
 import '../../providers/server_provider.dart';
 import '../../core/l10n/strings.dart';
 import 'demo_server.dart';
+import '../utils/local_network_permission.dart';
 
 /// 基于 dartssh2 的 SFTP 文件服务。
 /// 一次连接同时支持列目录 / 上传 / 下载 / 删除 / 重命名，
@@ -38,6 +39,7 @@ class SftpService {
     }
     if (isConnected && _bound?.id == server.id) return;
     await disconnect();
+    await LocalNetworkPermission.ensureForHost(server.host);
     final socket = await SSHSocket.connect(
       server.host,
       server.sshPort,

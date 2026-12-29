@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
+import 'local_network_permission.dart';
 
 /// 基岩版 UDP 状态探测结果（RakNet Unconnected Ping / Pong）。
 class BedrockPingResult {
@@ -105,6 +106,7 @@ class BedrockPing {
     final stopwatch = Stopwatch()..start();
     RawDatagramSocket? socket;
     try {
+      await LocalNetworkPermission.ensureForHost(host);
       socket = await RawDatagramSocket.bind(InternetAddress.anyIPv4, 0);
       final s = socket;
       final result = await _waitForPong(

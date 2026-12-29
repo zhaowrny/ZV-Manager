@@ -182,25 +182,19 @@ class _ServerLogPageState extends State<ServerLogPage> {
                     : '${_server!.name}  ·  ${_server!.sshUser}@${_server!.host}',
                 style: st,
                 leading: Icon(Icons.dns_outlined, size: 20, color: st.subColor),
-                trailing: DropdownButton<String>(
+                trailing: ZDropdown<String>(
                   value:
                       _server != null && servers.any((s) => s.id == _server!.id)
                           ? _server!.id
                           : null,
-                  underline: const SizedBox.shrink(),
-                  borderRadius: BorderRadius.circular(12),
-                  hint: T('选择'),
-                  items: servers
-                      .map((s) => DropdownMenuItem(
-                            value: s.id,
-                            child: SizedBox(
-                              width: 110,
-                              child: Text(s.name,
-                                  overflow: TextOverflow.ellipsis,
-                                  textAlign: TextAlign.right),
-                            ),
-                          ))
-                      .toList(),
+                  hint: S.t('选择'),
+                  width: 132,
+                  height: 40,
+                  menuWidth: 200,
+                  options: [
+                    for (final s in servers)
+                      ZSelectOption(value: s.id, label: s.name),
+                  ],
                   onChanged: (id) {
                     final s = servers.where((e) => e.id == id).firstOrNull;
                     setState(() {

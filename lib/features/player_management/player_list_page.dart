@@ -457,15 +457,37 @@ class _PlayerRow extends StatelessWidget {
                   ZBadge(label: 'OP', color: kZAccent),
                   const SizedBox(width: 2),
                 ],
-                PopupMenuButton<String>(
+                ZMenuButton(
+                  trigger: Padding(
+                    padding: const EdgeInsets.all(8),
+                    child:
+                        Icon(Icons.more_vert, size: 20, color: style.subColor),
+                  ),
                   tooltip: S.t('操作'),
-                  icon: Icon(Icons.more_vert, size: 20, color: style.subColor),
-                  onSelected: onAction,
-                  itemBuilder: (_) => const [
-                    PopupMenuItem(value: 'op', child: T('给予 OP')),
-                    PopupMenuItem(value: 'deop', child: T('取消 OP')),
-                    PopupMenuItem(value: 'kick', child: T('踢出')),
-                    PopupMenuItem(value: 'ban', child: T('封禁')),
+                  menuWidth: 190,
+                  items: [
+                    ZMenuItem(
+                      title: S.t('给予 OP'),
+                      icon: const Icon(Icons.verified_user_outlined),
+                      onTap: () => onAction('op'),
+                    ),
+                    ZMenuItem(
+                      title: S.t('取消 OP'),
+                      icon: const Icon(Icons.remove_moderator_outlined),
+                      onTap: () => onAction('deop'),
+                    ),
+                    ZMenuItem(
+                      title: S.t('踢出'),
+                      icon: const Icon(Icons.logout_rounded),
+                      destructive: true,
+                      onTap: () => onAction('kick'),
+                    ),
+                    ZMenuItem(
+                      title: S.t('封禁'),
+                      icon: const Icon(Icons.block_rounded),
+                      destructive: true,
+                      onTap: () => onAction('ban'),
+                    ),
                   ],
                 ),
               ],

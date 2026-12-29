@@ -117,16 +117,33 @@ class _ModListPageState extends State<ModListPage>
                         S.f('{0} 个文件', [mod.files.length]),
                         style: TextStyle(fontSize: 12, color: st.subColor),
                       ),
-                    PopupMenuButton<ModSortMode>(
-                      icon: Icon(Icons.sort_rounded,
-                          size: 20, color: st.subColor),
+                    ZMenuButton(
+                      trigger: Padding(
+                        padding: const EdgeInsets.all(8),
+                        child: Icon(Icons.sort_rounded,
+                            size: 20, color: st.subColor),
+                      ),
                       tooltip: S.t('排序'),
-                      onSelected: (m) => mod.setSortMode(m),
-                      itemBuilder: (_) => const [
-                        PopupMenuItem(value: ModSortMode.name, child: T('按名称')),
-                        PopupMenuItem(value: ModSortMode.size, child: T('按大小')),
-                        PopupMenuItem(
-                            value: ModSortMode.mtime, child: T('按修改时间')),
+                      menuWidth: 190,
+                      items: [
+                        ZMenuItem(
+                          title: S.t('按名称'),
+                          icon: const Icon(Icons.sort_by_alpha),
+                          selected: mod.sortMode == ModSortMode.name,
+                          onTap: () => mod.setSortMode(ModSortMode.name),
+                        ),
+                        ZMenuItem(
+                          title: S.t('按大小'),
+                          icon: const Icon(Icons.data_usage_rounded),
+                          selected: mod.sortMode == ModSortMode.size,
+                          onTap: () => mod.setSortMode(ModSortMode.size),
+                        ),
+                        ZMenuItem(
+                          title: S.t('按修改时间'),
+                          icon: const Icon(Icons.schedule_rounded),
+                          selected: mod.sortMode == ModSortMode.mtime,
+                          onTap: () => mod.setSortMode(ModSortMode.mtime),
+                        ),
                       ],
                     ),
                   ],
@@ -229,14 +246,30 @@ class _ModListPageState extends State<ModListPage>
           builder: (_) => ModDetailPage(file: f, provider: mod),
         ),
       ),
-      trailing: PopupMenuButton<String>(
-        icon: Icon(Icons.more_vert, size: 20, color: st.subColor),
+      trailing: ZMenuButton(
+        trigger: Padding(
+          padding: const EdgeInsets.all(8),
+          child: Icon(Icons.more_vert, size: 20, color: st.subColor),
+        ),
         tooltip: S.t('更多操作'),
-        onSelected: (a) => _onAction(context, mod, f, a),
-        itemBuilder: (_) => const [
-          PopupMenuItem(value: 'detail', child: T('详情')),
-          PopupMenuItem(value: 'rename', child: T('重命名')),
-          PopupMenuItem(value: 'delete', child: T('删除')),
+        menuWidth: 180,
+        items: [
+          ZMenuItem(
+            title: S.t('详情'),
+            icon: const Icon(Icons.info_outline),
+            onTap: () => _onAction(context, mod, f, 'detail'),
+          ),
+          ZMenuItem(
+            title: S.t('重命名'),
+            icon: const Icon(Icons.drive_file_rename_outline),
+            onTap: () => _onAction(context, mod, f, 'rename'),
+          ),
+          ZMenuItem(
+            title: S.t('删除'),
+            icon: const Icon(Icons.delete_outline),
+            destructive: true,
+            onTap: () => _onAction(context, mod, f, 'delete'),
+          ),
         ],
       ),
     );

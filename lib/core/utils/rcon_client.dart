@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
+import 'local_network_permission.dart';
 import 'rcon_stream_parser.dart';
 import '../../core/l10n/strings.dart';
 
@@ -104,6 +105,8 @@ class RconClient {
     _autoReconnect = autoReconnect;
 
     try {
+      // Android 16+ 访问局域网前需运行时授权，否则连接会被系统拦截
+      await LocalNetworkPermission.ensureForHost(host);
       // 5 秒超时：避免弱网下界面长时间卡在加载态
       _socket = await Socket.connect(
         host,

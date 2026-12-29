@@ -3,6 +3,8 @@ import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
         GlassButton,
         GlassButtonStyle,
         GlassIconButton,
+        GlassMenu,
+        GlassMenuItem,
         GlassSearchBar,
         GlassSegment,
         GlassSegmentedControl,
@@ -1128,6 +1130,317 @@ class ZIconButton extends StatelessWidget {
     if (tooltip == null) return button;
     return Tooltip(message: tooltip!, child: button);
   }
+}
+
+// ==================== 弹出菜单 ====================
+
+/// 弹出菜单项描述。
+class ZMenuItem {
+  final String title;
+  final Widget? icon;
+  final bool destructive;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const ZMenuItem({
+    required this.title,
+    required this.onTap,
+    this.icon,
+    this.destructive = false,
+    this.selected = false,
+  });
+}
+
+/// 玻璃弹出菜单：玻璃模式直接用库的 [GlassMenu]（从触发器位置形变展开），
+/// 非玻璃模式退回 Material [PopupMenuButton]。
+class ZMenuButton extends StatelessWidget {
+  final Widget trigger;
+  final String tooltip;
+  final List<ZMenuItem> items;
+  final double menuWidth;
+
+  const ZMenuButton({
+    super.key,
+    required this.trigger,
+    required this.tooltip,
+    required this.items,
+    this.menuWidth = 200,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (!zGlassOf(context)) {
+      return PopupMenuButton<int>(
+        tooltip: tooltip,
+        icon: trigger,
+        onSelected: (i) => items[i].onTap(),
+        itemBuilder: (_) => [
+          for (var i = 0; i < items.length; i++)
+            PopupMenuItem<int>(
+              value: i,
+              height: 44,
+              child: Row(
+                children: [
+                  if (items[i].icon != null) ...[
+                    IconTheme.merge(
+                      data: IconThemeData(
+                        size: 19,
+                        color: items[i].destructive
+                            ? Theme.of(context).colorScheme.error
+                            : Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                      child: items[i].icon!,
+                    ),
+                    const SizedBox(width: 12),
+                  ],
+                  Text(
+                    items[i].title,
+                    style: TextStyle(
+                      fontWeight: items[i].selected ? FontWeight.w700 : null,
+                      color: items[i].destructive
+                          ? Theme.of(context).colorScheme.error
+                          : null,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      );
+    }
+
+    return GlassMenu(
+      trigger: trigger,
+      semanticLabel: tooltip,
+      menuWidth: menuWidth,
+      maxStackHeight: 360,
+      quality: GlassQuality.premium,
+      items: [
+        for (final item in items)
+          GlassMenuItem(
+            title: item.title,
+            icon: item.icon,
+            isDestructive: item.destructive,
+            isSelected: item.selected,
+            onTap: item.onTap,
+          ),
+      ],
+    );
+  }
+}
+
+// ==================== 下拉选择框 ====================
+
+/// 下拉选择项。
+class ZSelectOption<V> {
+  final V value;
+  final String label;
+
+  const ZSelectOption({required this.value, required this.label});
+}
+
+/// 下拉选择框：玻璃模式下触发器是 [GlassButton] 玻璃胶囊，点击后由 [GlassMenu]
+/// 形变展开玻璃菜单；关闭玻璃时退回 Material [DropdownButton]。
+/// 传入 [manualLabel] + [onManualInput] 可在菜单末尾追加自定义入口（如手动输入）。
+class ZDropdown<V> extends StatelessWidget {
+  final V? value;
+  final List<ZSelectOption<V>> options;
+  final ValueChanged<V?> onChanged;
+  final String? hint;
+
+  /// 非 expanded 模式下的固定宽度；expanded 模式自动占满父级（放进 Expanded）。
+  final double width;
+  final bool expanded;
+  final double height;
+  final double? menuWidth;
+  final IconData? leadingIcon;
+  final String? manualLabel;
+  final VoidCallback? onManualInput;
+
+  const ZDropdown({
+    super.key,
+    required this.value,
+    required this.options,
+    required this.onChanged,
+    this.hint,
+    this.width = 132,
+    this.expanded = false,
+    this.height = 44,
+    this.menuWidth,
+    this.leadingIcon,
+    this.manualLabel,
+    this.onManualInput,
+  });
+
+  List<_ZDropdownEntry<V>> _entries() => [
+        // 手动输入入口固定放在列表最上面，方便直接自定义版本号。
+        if (manualLabel != null && onManualInput != null)
+          _ZDropdownEntry<V>(label: manualLabel!, manual: true),
+        for (final o in options)
+          _ZDropdownEntry<V>(value: o.value, label: o.label),
+      ];
+
+  void _handleEntry(_ZDropdownEntry<V>? entry) {
+    if (entry == null) return;
+    if (entry.manual) {
+      onManualInput?.call();
+    } else {
+      onChanged(entry.value);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final glass = zGlassOf(context);
+    final entries = _entries();
+
+    _ZDropdownEntry<V>? selected;
+    for (final e in entries) {
+      if (!e.manual && e.value == value) {
+        selected = e;
+        break;
+      }
+    }
+    // 当前值不在候选里（例如手动输入的自定义版本）也补一个条目，避免显示成 hint。
+    if (selected == null && value != null) {
+      selected = _ZDropdownEntry<V>(value: value, label: '$value');
+      entries.insert(0, selected);
+    }
+
+    if (!glass) {
+      final items = [
+        for (final e in entries)
+          DropdownMenuItem<_ZDropdownEntry<V>>(
+            value: e,
+            child: Text(e.label, overflow: TextOverflow.ellipsis),
+          ),
+      ];
+      if (expanded) {
+        return InputDecorator(
+          decoration: const InputDecoration(
+            border: OutlineInputBorder(),
+            isDense: true,
+            contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          ),
+          child: DropdownButtonHideUnderline(
+            child: DropdownButton<_ZDropdownEntry<V>>(
+              value: selected,
+              isDense: true,
+              isExpanded: true,
+              hint: hint == null
+                  ? null
+                  : Text(hint!, overflow: TextOverflow.ellipsis),
+              items: items,
+              onChanged: _handleEntry,
+            ),
+          ),
+        );
+      }
+      return SizedBox(
+        width: width,
+        child: DropdownButtonHideUnderline(
+          child: DropdownButton<_ZDropdownEntry<V>>(
+            value: selected,
+            isExpanded: true,
+            hint: hint == null
+                ? null
+                : Text(hint!, overflow: TextOverflow.ellipsis),
+            items: items,
+            onChanged: _handleEntry,
+          ),
+        ),
+      );
+    }
+
+    final scheme = Theme.of(context).colorScheme;
+    final fg = kZHasWallpaper ? Colors.white : scheme.onSurface;
+    final current = selected;
+    final label = current?.label ?? hint ?? '';
+    final isHint = current == null;
+
+    Widget buildMenu(double triggerWidth) {
+      final effectiveMenuWidth = menuWidth ??
+          (expanded ? (triggerWidth < 168 ? 168 : triggerWidth) : 190);
+      return GlassMenu(
+        triggerBuilder: (ctx, toggleMenu) => GlassButton.custom(
+          onTap: toggleMenu,
+          width: triggerWidth,
+          height: height,
+          shape: LiquidRoundedSuperellipse(borderRadius: height / 2),
+          style: GlassButtonStyle.filled,
+          quality: GlassQuality.premium,
+          useOwnLayer: true,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            child: Row(
+              children: [
+                if (leadingIcon != null) ...[
+                  Icon(leadingIcon, size: 18, color: fg),
+                  const SizedBox(width: 6),
+                ],
+                Expanded(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                      color: isHint ? fg.withValues(alpha: 0.62) : fg,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 4),
+                Icon(
+                  Icons.expand_more_rounded,
+                  size: 20,
+                  color: fg.withValues(alpha: 0.78),
+                ),
+              ],
+            ),
+          ),
+        ),
+        semanticLabel: hint ?? label,
+        menuWidth: effectiveMenuWidth,
+        maxStackHeight: 340,
+        quality: GlassQuality.premium,
+        items: [
+          // 手动输入入口固定放在展开列表最上面。
+          if (manualLabel != null && onManualInput != null)
+            GlassMenuItem(
+              title: manualLabel!,
+              icon: const Icon(Icons.edit_outlined, size: 20),
+              onTap: onManualInput!,
+            ),
+          for (final o in options)
+            GlassMenuItem(
+              title: o.label,
+              isSelected: o.value == value,
+              onTap: () => onChanged(o.value),
+            ),
+        ],
+      );
+    }
+
+    if (expanded) {
+      return LayoutBuilder(
+        builder: (context, constraints) => buildMenu(constraints.maxWidth),
+      );
+    }
+    return buildMenu(width);
+  }
+}
+
+class _ZDropdownEntry<V> {
+  final V? value;
+  final String label;
+  final bool manual;
+
+  const _ZDropdownEntry({
+    this.value,
+    required this.label,
+    this.manual = false,
+  });
 }
 
 // ==================== 液态玻璃输入 / 分段控件 ====================

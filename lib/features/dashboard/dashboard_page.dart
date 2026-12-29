@@ -24,8 +24,11 @@ class DashboardPage extends StatefulWidget {
 }
 
 class _DashboardPageState extends State<DashboardPage> {
+  static const _checkingColor = Color(0xFFFFA726);
+
   Map<String, ServerStatus> _status = {};
   Timer? _pollTimer;
+  bool _refreshing = false;
 
   @override
   void initState() {
@@ -48,25 +51,46 @@ class _DashboardPageState extends State<DashboardPage> {
   /// [alertOnDrop] 为 true 时（即定时轮询），会对比上一轮状态，
   /// 发现"由在线转为离线"就弹提醒——这是最核心的告警能力。
   Future<void> _refreshAll({bool alertOnDrop = false}) async {
+    if (_refreshing) return;
+    _refreshing = true;
     final rcon = context.read<RconProvider>();
-    final servers = context.read<ServerProvider>().servers;
-    final map = <String, ServerStatus>{};
-    for (final s in servers) {
-      map[s.id] = await rcon.checkStatus(s);
+    final servers =
+        List<ServerConfig>.from(context.read<ServerProvider>().servers);
+    final previous = Map<String, ServerStatus>.from(_status);
+    final updated = Map<String, ServerStatus>.from(_status);
+    try {
+      // 并发检查 + 每个服务器返回后立即刷新 UI，避免慢服务器拖住已连上的结果
+      await Future.wait(servers.map((s) async {
+        ServerStatus st;
+        try {
+          st = await rcon.checkStatus(s);
+        } catch (_) {
+          st = ServerStatus(online: false);
+        }
+        if (!mounted) return;
+        updated[s.id] = st;
+        setState(() => _status = Map<String, ServerStatus>.from(updated));
+      }));
       if (!mounted) return;
-    }
-    // 断线检测：上一轮在线、这一轮离线 → 弹出提醒
-    if (alertOnDrop) {
-      for (final s in servers) {
-        final prev = _status[s.id];
-        final now = map[s.id];
-        if ((prev?.online ?? false) && !(now?.online ?? false)) {
-          _showDisconnectAlert(s.name);
+      // 清理已删除服务器的缓存状态
+      final alive = servers.map((s) => s.id).toSet();
+      if (updated.keys.any((id) => !alive.contains(id))) {
+        updated.removeWhere((id, _) => !alive.contains(id));
+        setState(() => _status = Map<String, ServerStatus>.from(updated));
+      }
+      // 断线检测：上一轮在线、这一轮离线 → 弹出提醒
+      if (alertOnDrop) {
+        for (final s in servers) {
+          final prev = previous[s.id];
+          final now = updated[s.id];
+          if ((prev?.online ?? false) && !(now?.online ?? false)) {
+            _showDisconnectAlert(s.name);
+          }
         }
       }
+    } finally {
+      _refreshing = false;
     }
-    if (!mounted) return;
-    setState(() => _status = map);
   }
 
   /// 添加服务器：弹出服务器表单，保存后自动选中。
@@ -171,6 +195,13 @@ class _DashboardPageState extends State<DashboardPage> {
         holder.server ?? (servers.isNotEmpty ? servers.first : null);
     final hasWallpaper = context.watch<WallpaperProvider>().hasWallpaper;
     final status = selected != null ? _status[selected.id] : null;
+    final statusLoading = status == null;
+    final statusOnline = status?.online == true;
+    final statusColor = statusLoading
+        ? _checkingColor
+        : statusOnline
+            ? kZAccent
+            : const Color(0xFFEF5350);
     final st = ZStyle.of(context, hasWallpaper: hasWallpaper);
 
     return Scaffold(
@@ -235,21 +266,27 @@ class _DashboardPageState extends State<DashboardPage> {
                       children: [
                         _statusTile(
                           style: st,
-                          icon: status?.online == true
-                              ? Icons.wifi_rounded
-                              : Icons.wifi_off_rounded,
-                          color: status?.online == true
-                              ? kZAccent
-                              : const Color(0xFFEF5350),
-                          label: status?.online == true ? '在线' : '离线',
-                          sub: status == null ? '—' : '${status.latencyMs}ms',
+                          icon: statusLoading
+                              ? Icons.sync_rounded
+                              : statusOnline
+                                  ? Icons.wifi_rounded
+                                  : Icons.wifi_off_rounded,
+                          color: statusColor,
+                          label: statusLoading
+                              ? S.t('连接中')
+                              : statusOnline
+                                  ? S.t('在线')
+                                  : S.t('离线'),
+                          sub: statusOnline ? '${status?.latencyMs}ms' : '—',
                         ),
                         _statusTile(
                           style: st,
                           icon: Icons.people_alt_rounded,
                           color: const Color(0xFF42A5F5),
                           label: S.t('在线人数'),
-                          sub: '${status?.playerCount ?? 0}',
+                          sub: statusOnline
+                              ? '${status?.playerCount ?? 0}'
+                              : '—',
                         ),
                         _statusTile(
                           style: st,
@@ -352,9 +389,15 @@ class _DashboardPageState extends State<DashboardPage> {
 
   /// 服务器列表行（点击切换当前服务器，右侧菜单可编辑/删除）。
   Widget _serverRow(ServerConfig s, ServerConfig? selected, ZStyle st) {
-    final online = _status[s.id]?.online == true;
+    final status = _status[s.id];
+    final loading = status == null;
+    final online = status?.online == true;
     final isSel = selected?.id == s.id;
-    final dotColor = online ? kZAccent : const Color(0xFFEF5350);
+    final dotColor = loading
+        ? _checkingColor
+        : online
+            ? kZAccent
+            : const Color(0xFFEF5350);
     return ZRow(
       style: st,
       title: s.name,
@@ -376,13 +419,25 @@ class _DashboardPageState extends State<DashboardPage> {
             ZBadge(label: S.t('当前'), color: kZAccent),
             const SizedBox(width: 2),
           ],
-          PopupMenuButton<String>(
-            icon: Icon(Icons.more_vert, size: 20, color: st.subColor),
+          ZMenuButton(
+            trigger: Padding(
+              padding: const EdgeInsets.all(8),
+              child: Icon(Icons.more_vert, size: 20, color: st.subColor),
+            ),
             tooltip: S.t('更多操作'),
-            onSelected: (a) => _onServerAction(context, s, a),
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: 'edit', child: T('编辑')),
-              PopupMenuItem(value: 'delete', child: T('删除')),
+            menuWidth: 180,
+            items: [
+              ZMenuItem(
+                title: S.t('编辑'),
+                icon: const Icon(Icons.edit_outlined),
+                onTap: () => _onServerAction(context, s, 'edit'),
+              ),
+              ZMenuItem(
+                title: S.t('删除'),
+                icon: const Icon(Icons.delete_outline),
+                destructive: true,
+                onTap: () => _onServerAction(context, s, 'delete'),
+              ),
             ],
           ),
         ],
@@ -468,8 +523,13 @@ class _CurrentServerPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final loading = status == null;
     final online = status?.online == true;
-    final color = online ? kZAccent : const Color(0xFFEF5350);
+    final color = loading
+        ? _DashboardPageState._checkingColor
+        : online
+            ? kZAccent
+            : const Color(0xFFEF5350);
     return ZPanel(style: style, children: [
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 16, 12, 16),
@@ -510,26 +570,31 @@ class _CurrentServerPanel extends StatelessWidget {
               ),
             ),
             if (servers.length > 1)
-              PopupMenuButton<ServerConfig>(
+              ZMenuButton(
+                trigger: Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: Icon(Icons.swap_horiz_rounded,
+                      size: 20, color: style.subColor),
+                ),
                 tooltip: S.t('切换'),
-                icon: Icon(Icons.swap_horiz_rounded,
-                    size: 20, color: style.subColor),
-                onSelected: onSelect,
-                itemBuilder: (_) => [
+                menuWidth: 220,
+                items: [
                   for (final s in servers)
-                    PopupMenuItem(
-                      value: s,
-                      child: Text(
-                        s.name,
-                        style: TextStyle(
-                          fontWeight:
-                              s.id == server.id ? FontWeight.w700 : null,
-                        ),
-                      ),
+                    ZMenuItem(
+                      title: s.name,
+                      selected: s.id == server.id,
+                      onTap: () => onSelect(s),
                     ),
                 ],
               ),
-            ZBadge(label: online ? S.t('在线') : S.t('离线'), color: color),
+            ZBadge(
+              label: loading
+                  ? S.t('连接中')
+                  : online
+                      ? S.t('在线')
+                      : S.t('离线'),
+              color: color,
+            ),
           ],
         ),
       ),

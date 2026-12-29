@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 import 'package:dartssh2/dartssh2.dart';
 import '../../providers/server_provider.dart';
+import '../utils/local_network_permission.dart';
 
 /// SSH Shell（PTY）会话服务，与 SFTP 复用同一套 SSH 凭据。
 /// 支持 resize、keepalive、断线自动重连（最多 3 次）。
@@ -39,6 +40,7 @@ class SshShellService {
       return;
     }
     await disconnect();
+    await LocalNetworkPermission.ensureForHost(server.host);
     _socket = await SSHSocket.connect(
       server.host,
       server.sshPort,

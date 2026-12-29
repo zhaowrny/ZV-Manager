@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../../providers/wallpaper_provider.dart';
 import '../../core/services/modrinth_api.dart';
+import '../../core/services/minecraft_version_service.dart';
 import '../../providers/download_provider.dart';
 import '../../core/services/download_manager.dart';
 import '../settings/download_settings_page.dart';
@@ -23,6 +24,8 @@ class _DownloadPageState extends State<DownloadPage> {
   String _projectType = 'mod';
   String? _mcVersion;
   String? _loader;
+  List<String> _mcVersionOptions = List.of(_mcVersions);
+  bool _mcVersionsLoading = false;
 
   static const _mcVersions = [
     '1.21.4',
@@ -51,6 +54,62 @@ class _DownloadPageState extends State<DownloadPage> {
   void initState() {
     super.initState();
     context.read<DownloadProvider>().init();
+    _loadMcVersions();
+  }
+
+  /// 从 Mojang 清单拉取正式版列表；失败时保留内置兜底列表，不影响手动输入。
+  Future<void> _loadMcVersions() async {
+    if (mounted) setState(() => _mcVersionsLoading = true);
+    try {
+      final list = await MinecraftVersionService.fetchVersions();
+      if (!mounted) return;
+      setState(() {
+        _mcVersionOptions = list;
+        _mcVersionsLoading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _mcVersionsLoading = false);
+    }
+  }
+
+  /// 手动输入 MC 版本（支持快照或任意自定义版本号）。
+  Future<void> _editMcVersion() async {
+    final ctrl = TextEditingController(text: _mcVersion ?? '');
+    final result = await showDialog<String>(
+      context: context,
+      builder: (ctx) => ZDialog(
+        title: T('手动输入 MC 版本'),
+        content: ZTextField(
+          controller: ctrl,
+          autofocus: true,
+          placeholder: '例如 1.21.4 或 26.1-snapshot-1',
+          onSubmitted: (v) => Navigator.pop(ctx, v.trim()),
+        ),
+        actions: [
+          ZButton.outline(
+            height: kZDialogActionHeight,
+            minWidth: kZDialogActionMinWidth,
+            padding: kZDialogActionPadding,
+            onPressed: () => Navigator.pop(ctx),
+            child: T('取消'),
+          ),
+          ZButton(
+            height: kZDialogActionHeight,
+            minWidth: kZDialogActionMinWidth,
+            padding: kZDialogActionPadding,
+            onPressed: () => Navigator.pop(ctx, ctrl.text.trim()),
+            child: T('确定'),
+          ),
+        ],
+      ),
+    );
+    ctrl.dispose();
+    if (!mounted || result == null) return;
+    setState(() {
+      final v = result.trim();
+      _mcVersion = v.isEmpty ? null : v;
+    });
   }
 
   /// 按关键词 + 版本 + 加载器筛选搜索 Modrinth。
@@ -164,8 +223,15 @@ class _DownloadPageState extends State<DownloadPage> {
               const SizedBox(width: 8),
               _dropdown<String>(
                 value: _mcVersion,
-                hint: 'MC 版本',
-                items: {for (final v in _mcVersions) v: v},
+                hint: _mcVersionsLoading ? '获取版本中…' : 'MC 版本',
+                items: {
+                  if (_mcVersion != null &&
+                      !_mcVersionOptions.contains(_mcVersion))
+                    _mcVersion!: _mcVersion!,
+                  for (final v in _mcVersionOptions) v: v,
+                },
+                manualLabel: S.t('手动输入…'),
+                onManualInput: _editMcVersion,
                 onChanged: (v) => setState(() => _mcVersion = v),
               ),
               const SizedBox(width: 8),
@@ -261,18 +327,21 @@ class _DownloadPageState extends State<DownloadPage> {
     required Map<String, String> items,
     String? hint,
     required ValueChanged<V?> onChanged,
+    String? manualLabel,
+    VoidCallback? onManualInput,
   }) {
     return Expanded(
-      child: DropdownButtonFormField<V>(
-        initialValue: value,
-        isDense: true,
-        decoration: InputDecoration(
-            hintText: hint, border: const OutlineInputBorder(), isDense: true),
-        items: items.entries
-            .map((e) => DropdownMenuItem<V>(
-                value: e.key as V,
-                child: Text(e.value, overflow: TextOverflow.ellipsis)))
-            .toList(),
+      child: ZDropdown<V>(
+        value: value,
+        hint: hint,
+        expanded: true,
+        height: 42,
+        options: [
+          for (final e in items.entries)
+            ZSelectOption<V>(value: e.key as V, label: e.value),
+        ],
+        manualLabel: manualLabel,
+        onManualInput: onManualInput,
         onChanged: onChanged,
       ),
     );

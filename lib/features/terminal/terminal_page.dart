@@ -138,13 +138,21 @@ class _TerminalPageState extends State<TerminalPage>
       appBar: ZAppBar(
         title: T('终端'),
         actions: [
-          PopupMenuButton<ServerConfig>(
-            icon: const Icon(Icons.add),
+          ZMenuButton(
+            trigger: Padding(
+              padding: const EdgeInsets.all(8),
+              child: Icon(Icons.add,
+                  size: 22, color: Theme.of(context).colorScheme.onSurface),
+            ),
             tooltip: S.t('新会话'),
-            onSelected: _openSession,
-            itemBuilder: (_) => _sshServers
-                .map((s) => PopupMenuItem(value: s, child: Text(s.name)))
-                .toList(),
+            menuWidth: 220,
+            items: [
+              for (final s in _sshServers)
+                ZMenuItem(
+                  title: s.name,
+                  onTap: () => _openSession(s),
+                ),
+            ],
           ),
         ],
         bottom: _buildAppBarBottom(),

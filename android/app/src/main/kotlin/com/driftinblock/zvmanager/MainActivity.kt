@@ -21,9 +21,12 @@ class MainActivity : FlutterActivity() {
         const val PROGRESS_CHANNEL = "mc_server_manager/down_progress"
         const val MUSIC_CHANNEL = "mc_server_manager/music"
         const val MUSIC_STATUS_CHANNEL = "mc_server_manager/music_status"
+        const val NETWORK_CHANNEL = "mc_server_manager/network"
         const val ARG_URL = "url"
         const val ARG_FILENAME = "filename"
         const val REQ_AUDIO_PERMISSION = 3001
+        const val REQ_LOCAL_NETWORK_PERMISSION = 3002
+        const val ANDROID_16_SDK = 36
 
         /** Android 13+ 读音频用 READ_MEDIA_AUDIO，低版本用 READ_EXTERNAL_STORAGE。 */
         val AUDIO_PERMISSION: String
@@ -45,6 +48,7 @@ class MainActivity : FlutterActivity() {
 
     /** 权限请求回调（挂起，等用户授权后回传结果）。 */
     private var pendingPermissionResult: MethodChannel.Result? = null
+    private var pendingNetworkPermissionResult: MethodChannel.Result? = null
 
     private fun hasAudioPermission(): Boolean =
         ContextCompat.checkSelfPermission(this, AUDIO_PERMISSION) ==
@@ -62,15 +66,21 @@ class MainActivity : FlutterActivity() {
             pendingPermissionResult?.success(granted)
             pendingPermissionResult = null
         }
+        if (requestCode == REQ_LOCAL_NETWORK_PERMISSION) {
+            val granted = grantResults.isNotEmpty() &&
+                grantResults[0] == PackageManager.PERMISSION_GRANTED
+            pendingNetworkPermissionResult?.success(granted)
+            pendingNetworkPermissionResult = null
+        }
     }
 
-    private fun getMusicEngine(): MusicEngine {
-        return musicEngine ?: MusicEngine(applicationContext).also { musicEngine = it }
-    }
+    private fun getMusicEngine(): MusicEngine =
+        MusicEngine.get(applicationContext).also { musicEngine = it }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         setupMusicChannels(flutterEngine)
+        setupNetworkChannel(flutterEngine)
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             CHANNEL,
@@ -133,6 +143,46 @@ class MainActivity : FlutterActivity() {
                 progressSink.set(null)
             }
         })
+    }
+
+    /**
+     * Android 16+ 本地网络保护（Local Network Protection）：
+     * 访问局域网地址前必须拿到 ACCESS_LOCAL_NETWORK 运行时权限。
+     * 旧系统直接返回 true，不打扰用户。
+     */
+    private fun setupNetworkChannel(flutterEngine: FlutterEngine) {
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            NETWORK_CHANNEL,
+        ).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "ensureLocalNetworkPermission" -> {
+                    if (android.os.Build.VERSION.SDK_INT < ANDROID_16_SDK) {
+                        result.success(true)
+                        return@setMethodCallHandler
+                    }
+                    if (ContextCompat.checkSelfPermission(
+                            this,
+                            Manifest.permission.ACCESS_LOCAL_NETWORK,
+                        ) == PackageManager.PERMISSION_GRANTED
+                    ) {
+                        result.success(true)
+                        return@setMethodCallHandler
+                    }
+                    if (pendingNetworkPermissionResult != null) {
+                        result.success(false)
+                        return@setMethodCallHandler
+                    }
+                    pendingNetworkPermissionResult = result
+                    ActivityCompat.requestPermissions(
+                        this,
+                        arrayOf(Manifest.permission.ACCESS_LOCAL_NETWORK),
+                        REQ_LOCAL_NETWORK_PERMISSION,
+                    )
+                }
+                else -> result.notImplemented()
+            }
+        }
     }
 
     /** 本地音乐：指令通道 + 状态推送通道。 */
@@ -198,7 +248,9 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
-        musicEngine?.release()
+        // 播放由 MusicPlaybackService 前台服务保活，Activity 销毁（退后台、配置变化）
+        // 不能释放引擎；这里只清掉指向本 Activity 的状态监听，避免泄漏。
+        musicEngine?.setStatusListener { }
         musicEngine = null
         super.onDestroy()
     }
