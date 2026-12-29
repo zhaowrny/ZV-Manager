@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zv_manager/core/services/backup_service.dart';
 import 'package:zv_manager/providers/server_provider.dart';
 
 /// 备份数据格式的纯逻辑验证。
@@ -71,6 +72,58 @@ void main() {
       // API Key 不应出现在备份中
       expect(encoded.contains('api_key'), isFalse);
       expect(encoded.contains('apiKey'), isFalse);
+    });
+
+    test('备份前脱敏：SSH 私钥与口令被移除，认证方式保留', () {
+      final servers = [
+        ServerConfig(
+          id: 'srv-key',
+          name: '私钥服务器',
+          host: 'key.example.com',
+          port: 25575,
+          password: 'rcon-pass',
+          sshEnabled: true,
+          sshUser: 'root',
+          sshAuthMethod: SshAuthMethod.privateKey,
+          sshPrivateKey:
+              '-----BEGIN OPENSSH PRIVATE KEY-----\nsecret\n-----END OPENSSH PRIVATE KEY-----',
+          sshPassphrase: 'key-passphrase',
+        ).toJson(),
+        ServerConfig(
+          id: 'srv-pw',
+          name: '密码服务器',
+          host: 'pw.example.com',
+          port: 25575,
+          password: 'rcon-pass',
+          sshEnabled: true,
+          sshUser: 'root',
+          sshPassword: 'ssh-pass',
+        ).toJson(),
+      ];
+
+      final sanitized = BackupService.sanitizeServersForBackup(servers);
+      final encoded = jsonEncode(sanitized);
+
+      // 私钥与口令绝不进入备份
+      expect(encoded.contains('OPENSSH PRIVATE KEY'), isFalse);
+      expect(encoded.contains('key-passphrase'), isFalse);
+      for (final raw in sanitized) {
+        expect(raw.containsKey('sshPrivateKey'), isFalse);
+        expect(raw.containsKey('sshPassphrase'), isFalse);
+      }
+
+      // 认证方式保留：恢复后仍显示为私钥登录（key 为空需重新填写）
+      final restored = ServerConfig.fromJson(
+        Map<String, dynamic>.from(sanitized.first),
+      );
+      expect(restored.sshAuthMethod, SshAuthMethod.privateKey);
+      expect(restored.sshPrivateKey, '');
+      expect(restored.sshPassphrase, '');
+      // 密码服务器不受影响
+      final pw = ServerConfig.fromJson(
+        Map<String, dynamic>.from(sanitized.last),
+      );
+      expect(pw.sshPassword, 'ssh-pass');
     });
 
     test('旧版服务器配置缺 SSH 字段时恢复用默认值', () {

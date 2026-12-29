@@ -1445,6 +1445,18 @@ class _ZDropdownEntry<V> {
 
 // ==================== 液态玻璃输入 / 分段控件 ====================
 
+/// 输入框长按时的标准操作菜单（复制 / 粘贴 / 全选）。
+///
+/// 不用库的 `GlassEditMenu.adaptiveBuilder`：它在 Android 上会弹出全屏
+/// 半透明玻璃遮罩，异常时无法关闭；也不传 null（那样会直接没有菜单）。
+Widget zDefaultContextMenu(
+  BuildContext context,
+  EditableTextState editableTextState,
+) =>
+    AdaptiveTextSelectionToolbar.editableText(
+      editableTextState: editableTextState,
+    );
+
 /// 文本框：玻璃模式直接用库的 [GlassTextField]，普通模式退回 Material [TextField]。
 /// 调用方无需关心当前是否开启液态玻璃。
 class ZTextField extends StatelessWidget {
@@ -1520,6 +1532,8 @@ class ZTextField extends StatelessWidget {
         shape: LiquidRoundedRectangle(borderRadius: radius),
         useOwnLayer: true,
         quality: GlassQuality.premium,
+        contextMenuBuilder: zDefaultContextMenu,
+        magnifierConfiguration: TextMagnifierConfiguration.disabled,
       );
     }
 
@@ -1591,6 +1605,8 @@ class ZSearchBar extends StatelessWidget {
         onSubmitted: onSubmitted,
         useOwnLayer: true,
         quality: GlassQuality.premium,
+        contextMenuBuilder: zDefaultContextMenu,
+        magnifierConfiguration: TextMagnifierConfiguration.disabled,
       );
     }
     final scheme = Theme.of(context).colorScheme;

@@ -2,6 +2,14 @@ import 'package:flutter/foundation.dart';
 import '../data/services/secure_storage_service.dart';
 import '../core/services/backup_service.dart';
 
+/// SSH 登录认证方式。
+enum SshAuthMethod {
+  password,
+  privateKey;
+
+  String get label => this == SshAuthMethod.privateKey ? '私钥' : '密码';
+}
+
 /// Minecraft 服务端版本族。
 enum ServerEdition {
   java,
@@ -37,6 +45,19 @@ class ServerConfig {
   final String sshUser;
   final String sshPassword;
 
+  /// SSH 认证方式：密码或私钥（OpenSSH / PKCS#1 RSA / SEC1 EC PEM）。
+  final SshAuthMethod sshAuthMethod;
+
+  /// 私钥内容（PEM 全文）；仅 [SshAuthMethod.privateKey] 时使用。
+  final String sshPrivateKey;
+
+  /// 私钥口令（passphrase），未加密的私钥留空。
+  final String sshPassphrase;
+
+  /// 服务端工作目录（存放 mods / plugins / logs 的目录）。
+  /// 留空时自动通过 SSH 查找 server.properties 定位。
+  final String sshServerDir;
+
   /// 是否为内置的演示服务器：连接时走本地模拟，不会访问网络。
   final bool isDemo;
 
@@ -52,6 +73,10 @@ class ServerConfig {
     this.sshPort = 22,
     this.sshUser = '',
     this.sshPassword = '',
+    this.sshAuthMethod = SshAuthMethod.password,
+    this.sshPrivateKey = '',
+    this.sshPassphrase = '',
+    this.sshServerDir = '',
     this.isDemo = false,
   });
 
@@ -72,6 +97,10 @@ class ServerConfig {
         'sshPort': sshPort,
         'sshUser': sshUser,
         'sshPassword': sshPassword,
+        'sshAuthMethod': sshAuthMethod.name,
+        'sshPrivateKey': sshPrivateKey,
+        'sshPassphrase': sshPassphrase,
+        'sshServerDir': sshServerDir,
         'isDemo': isDemo,
       };
 
@@ -89,6 +118,12 @@ class ServerConfig {
         sshPort: json['sshPort'] ?? 22,
         sshUser: json['sshUser'] ?? '',
         sshPassword: json['sshPassword'] ?? '',
+        sshAuthMethod:
+            SshAuthMethod.values.asNameMap()[json['sshAuthMethod']] ??
+                SshAuthMethod.password,
+        sshPrivateKey: json['sshPrivateKey'] ?? '',
+        sshPassphrase: json['sshPassphrase'] ?? '',
+        sshServerDir: json['sshServerDir'] ?? '',
         isDemo: json['isDemo'] ?? false,
       );
 }

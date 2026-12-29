@@ -1,9 +1,11 @@
 import 'dart:convert';
 import 'dart:io';
+import 'package:dartssh2/dartssh2.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 import '../../core/services/jar_metadata.dart';
 import '../../core/services/sftp_service.dart';
+import '../../core/services/ssh_exec_service.dart';
 import '../../providers/server_provider.dart';
 
 enum ModSortMode { name, size, mtime }
@@ -16,6 +18,9 @@ class ModProvider extends ChangeNotifier {
   final Map<String, RemoteJarFile> _files = {};
   bool loading = false;
   String? error;
+
+  /// 当前所选 mods / plugins 目录在服务端不存在（如纯插件服没有 mods）。
+  bool directoryMissing = false;
   ModSortMode sortMode = ModSortMode.name;
 
   void setSortMode(ModSortMode mode) {
@@ -36,16 +41,24 @@ class ModProvider extends ChangeNotifier {
     return list;
   }
 
-  Future<void> open(ServerConfig s, {String dir = 'mods'}) async {
+  /// 标记本次自动切换是否已执行，避免 mods/plugins 都不存在时来回跳转。
+  bool _autoSwitched = false;
+
+  Future<void> open(
+    ServerConfig s, {
+    String dir = 'mods',
+    bool allowAutoSwitch = true,
+  }) async {
     server = s;
     currentDir = dir;
+    _autoSwitched = !allowAutoSwitch;
     await refresh();
   }
 
-  String get _remoteBase {
-    final user = server!.sshUser;
-    final home = user == 'root' ? '/root' : '/home/$user';
-    return '$home/$currentDir';
+  /// 按服务端工作目录定位 mods / plugins（可用配置或自动查找 server.properties）。
+  Future<String> get _remoteBase async {
+    final root = await SshExecService.resolveServerDir(server!);
+    return '$root/$currentDir';
   }
 
   Future<void> refresh() async {
@@ -53,16 +66,18 @@ class ModProvider extends ChangeNotifier {
     if (s == null || !s.hasSsh) return;
     loading = true;
     error = null;
+    directoryMissing = false;
     notifyListeners();
     try {
       await _sftp.connect(s);
-      final items = await _sftp.listDir(_remoteBase);
+      final base = await _remoteBase;
+      final items = await _sftp.listDir(base);
       _files.clear();
       for (final item in items) {
         if (item.attr.isDirectory || !item.filename.endsWith('.jar')) continue;
         _files[item.filename] = RemoteJarFile(
           fileName: item.filename,
-          remotePath: '$_remoteBase/${item.filename}',
+          remotePath: '$base/${item.filename}',
           size: item.attr.size ?? 0,
           mtime: DateTime.fromMillisecondsSinceEpoch(
               (item.attr.modifyTime ?? 0) * 1000),
@@ -77,8 +92,21 @@ class ModProvider extends ChangeNotifier {
       loading = false;
       notifyListeners();
     } catch (e) {
-      error = e.toString();
       loading = false;
+      // 目录不存在不是连接故障，单独标记，让页面给出明确提示而不是继续显示上传入口。
+      if (e is SftpStatusError && e.code == SftpStatusCode.noSuchFile) {
+        directoryMissing = true;
+        error = null;
+        notifyListeners();
+        // 纯插件服没有 mods 目录：自动切到 plugins（只自动切一次）。
+        if (currentDir == 'mods' && !_autoSwitched) {
+          _autoSwitched = true;
+          currentDir = 'plugins';
+          await refresh();
+        }
+        return;
+      }
+      error = e.toString();
       notifyListeners();
     }
   }
@@ -113,20 +141,20 @@ class ModProvider extends ChangeNotifier {
   /// 上传本地 jar。
   Future<void> uploadJar(String localPath) async {
     final name = localPath.split(Platform.pathSeparator).last;
-    await _sftp.upload(localPath, '$_remoteBase/$name');
+    await _sftp.upload(localPath, '${await _remoteBase}/$name');
     await refresh();
   }
 
   /// 删除远程 jar。
   Future<void> deleteJar(String fileName) async {
-    await _sftp.delete('$_remoteBase/$fileName');
+    await _sftp.delete('${await _remoteBase}/$fileName');
     _files.remove(fileName);
     notifyListeners();
   }
 
   /// 重命名远程 jar。
   Future<void> renameJar(String oldName, String newName) async {
-    await _sftp.rename('$_remoteBase/$oldName', newName);
+    await _sftp.rename('${await _remoteBase}/$oldName', newName);
     await refresh();
   }
 

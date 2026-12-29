@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../../core/services/sftp_service.dart';
+import '../../core/services/ssh_exec_service.dart';
 import '../../core/l10n/strings.dart';
 import '../../providers/server_provider.dart';
 import '../../providers/wallpaper_provider.dart';
@@ -34,7 +35,7 @@ class _ServerLogPageState extends State<ServerLogPage> {
     super.initState();
     final holder = context.read<SelectedServerHolder>();
     _server = holder.server;
-    _pathCtrl.text = _defaultLogsDir(_server);
+    _pathCtrl.text = '';
     holder.addListener(_onHolderChanged);
   }
 
@@ -57,23 +58,19 @@ class _ServerLogPageState extends State<ServerLogPage> {
         _server = s;
         _files = [];
         _error = null;
-        _pathCtrl.text = _defaultLogsDir(s);
+        _pathCtrl.text = '';
       });
     }
   }
 
-  /// 推导默认日志目录：root 用户为 `/root/logs`，
-  /// 其他用户为 `/home/<user>/logs`（与原版服务端默认工作目录一致）。
-  String _defaultLogsDir(ServerConfig? s) {
+  /// 当前日志目录：用户自定义优先，否则取服务端工作目录下的 logs。
+  Future<String> _currentDir() async {
+    final custom = _pathCtrl.text.trim();
+    if (custom.isNotEmpty) return custom;
+    final s = _server;
     if (s == null) return '';
-    final user = s.sshUser;
-    final home = user == 'root' ? '/root' : '/home/$user';
-    return '$home/logs';
+    return '${await SshExecService.resolveServerDir(s)}/logs';
   }
-
-  String get _dir => _pathCtrl.text.trim().isEmpty
-      ? _defaultLogsDir(_server)
-      : _pathCtrl.text.trim();
 
   /// 通过 SFTP 拉取日志目录列表，按修改时间倒序（最新的在最上面）。
   /// 无 SSH 配置时直接给出提示，不发请求。
@@ -89,7 +86,8 @@ class _ServerLogPageState extends State<ServerLogPage> {
     });
     try {
       await _sftp.connect(s);
-      final items = await _sftp.listDir(_dir);
+      final dir = await _currentDir();
+      final items = await _sftp.listDir(dir);
       final files = <_LogFile>[];
       for (final it in items) {
         if (it.attr.isDirectory) continue;
@@ -128,7 +126,8 @@ class _ServerLogPageState extends State<ServerLogPage> {
     setState(() => _loading = true);
     try {
       await _sftp.connect(s);
-      final content = await _sftp.readString('$_dir/${f.name}');
+      final dir = await _currentDir();
+      final content = await _sftp.readString('$dir/${f.name}');
       if (!mounted) return;
       Navigator.push(
         context,
@@ -137,7 +136,7 @@ class _ServerLogPageState extends State<ServerLogPage> {
             title: f.name,
             content: content,
             sftp: _sftp,
-            remotePath: '$_dir/${f.name}',
+            remotePath: '$dir/${f.name}',
           ),
         ),
       );
@@ -201,7 +200,7 @@ class _ServerLogPageState extends State<ServerLogPage> {
                       _server = s;
                       _files = [];
                       _error = null;
-                      _pathCtrl.text = _defaultLogsDir(s);
+                      _pathCtrl.text = '';
                     });
                   },
                 ),

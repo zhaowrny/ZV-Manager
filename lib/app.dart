@@ -137,7 +137,11 @@ class ZVManagerAppState extends State<ZVManagerApp> {
           )..load(),
         ),
         ChangeNotifierProvider(create: (_) => LanguageProvider()),
-        ChangeNotifierProvider(create: (_) => SelectedServerHolder()),
+        // 恢复上次选中的服务器（ServerProvider 已在 Bootstrap 预加载）
+        ChangeNotifierProvider(
+          create: (ctx) =>
+              SelectedServerHolder()..load(ctx.read<ServerProvider>()),
+        ),
         // 液态玻璃：外观开关，持久化在本地
         ChangeNotifierProvider(create: (_) => GlassProvider()..load()),
         // 光晕：底层氛围光，持久化在本地

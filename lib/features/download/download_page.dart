@@ -4,6 +4,7 @@ import '../../providers/wallpaper_provider.dart';
 import '../../core/services/modrinth_api.dart';
 import '../../core/services/minecraft_version_service.dart';
 import '../../providers/download_provider.dart';
+import '../../providers/server_provider.dart';
 import '../../core/services/download_manager.dart';
 import '../settings/download_settings_page.dart';
 import '../../core/l10n/strings.dart';
@@ -419,8 +420,8 @@ class _DownloadPageState extends State<DownloadPage> {
     final fileName = primary['filename'] as String;
     await dp.download(url: url, fileName: fileName, projectType: _projectType);
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(S.f('已加入下载队列：{0}', [fileName]))));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(S.f('已加入下载队列：{0}（完成后可在「任务队列」导出或上传）', [fileName]))));
     }
   }
 
@@ -558,6 +559,16 @@ class _DownloadPageState extends State<DownloadPage> {
                         ..._taskActions(dp, t, compact: false),
                       ],
                     ),
+                    if (t.status == DownloadStatus.completed)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text(
+                          '本地：${t.savePath}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 10.5, color: st.subColor),
+                        ),
+                      ),
                     if (t.error != null)
                       Padding(
                         padding: const EdgeInsets.only(top: 4),
@@ -575,7 +586,7 @@ class _DownloadPageState extends State<DownloadPage> {
   }
 
   /// 任务操作按钮组：按状态决定显示暂停/继续/重试，取消始终可用。
-  List<Widget> _taskActions(DownloadProvider dp, dynamic t,
+  List<Widget> _taskActions(DownloadProvider dp, DownloadTask t,
       {required bool compact}) {
     final size = compact ? 19.0 : 20.0;
     final scheme = Theme.of(context).colorScheme;
@@ -601,6 +612,15 @@ class _DownloadPageState extends State<DownloadPage> {
           tooltip: S.t('重试'),
           onPressed: () => dp.manager.retry(t.id),
         ),
+      if (t.status == DownloadStatus.completed) ...[
+        ZIconButton(
+          visualDensity: VisualDensity.compact,
+          icon: Icon(Icons.ios_share_rounded, size: size),
+          tooltip: S.t('分享 / 导出 jar'),
+          onPressed: () => dp.shareFile(t.savePath),
+        ),
+        _uploadMenu(dp, t),
+      ],
       ZIconButton(
         visualDensity: VisualDensity.compact,
         icon: Icon(Icons.close_rounded, size: size, color: scheme.error),
@@ -608,6 +628,53 @@ class _DownloadPageState extends State<DownloadPage> {
         onPressed: () => dp.manager.cancel(t.id),
       ),
     ];
+  }
+
+  /// 已完成任务：选择一台 SSH 服务器，把 jar 上传到其 mods / plugins 目录。
+  Widget _uploadMenu(DownloadProvider dp, DownloadTask t) {
+    final servers =
+        context.watch<ServerProvider>().servers.where((s) => s.hasSsh).toList();
+    final st = ZStyle.of(
+      context,
+      hasWallpaper: context.watch<WallpaperProvider>().hasWallpaper,
+    );
+    return ZMenuButton(
+      trigger: Padding(
+        padding: const EdgeInsets.all(4),
+        child: Icon(Icons.cloud_upload_outlined, size: 20, color: st.subColor),
+      ),
+      tooltip: S.t('上传到服务器'),
+      menuWidth: 200,
+      items: [
+        if (servers.isEmpty)
+          ZMenuItem(
+            title: S.t('请先配置带 SSH 的服务器'),
+            onTap: () {},
+          )
+        else
+          for (final srv in servers)
+            ZMenuItem(
+              title: srv.name,
+              icon: const Icon(Icons.dns_outlined),
+              onTap: () async {
+                try {
+                  await dp.uploadNow(t, srv);
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(S.f('已上传到 {0}', [srv.name]))),
+                    );
+                  }
+                } catch (e) {
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(S.f('上传失败：{0}', [e]))),
+                    );
+                  }
+                }
+              },
+            ),
+      ],
+    );
   }
 
   Widget _buildQueueTab(DownloadProvider dp) {
@@ -635,10 +702,15 @@ class _DownloadPageState extends State<DownloadPage> {
           );
         }
         // 顶部任务计数
+        final servers = context
+            .watch<ServerProvider>()
+            .servers
+            .where((s) => s.hasSsh)
+            .toList();
         return Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(22, 10, 22, 0),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
               child: Row(
                 children: [
                   Text(
@@ -649,13 +721,45 @@ class _DownloadPageState extends State<DownloadPage> {
                       color: st.subColor,
                     ),
                   ),
+                  const Spacer(),
+                  Text(
+                    S.t('下载后自动上传：'),
+                    style: TextStyle(fontSize: 11.5, color: st.subColor),
+                  ),
+                  const SizedBox(width: 6),
+                  SizedBox(
+                    width: 140,
+                    child: ZDropdown<String>(
+                      value: dp.uploadTarget?.id ?? '',
+                      height: 34,
+                      options: [
+                        const ZSelectOption(value: '', label: '不上传'),
+                        for (final srv in servers)
+                          ZSelectOption(value: srv.id, label: srv.name),
+                      ],
+                      onChanged: (id) {
+                        dp.uploadTarget =
+                            servers.where((s) => s.id == id).firstOrNull;
+                      },
+                    ),
+                  ),
                 ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  S.t('文件保存在应用私有目录，完成后可点分享导出或上传到服务器'),
+                  style: TextStyle(fontSize: 11, color: st.subColor),
+                ),
               ),
             ),
             Expanded(
               child: _barView
-                  ? _buildBarList(dp, tasks, st)
-                  : _buildCardList(dp, tasks, st),
+                  ? _buildBarList(dp, tasks.cast<DownloadTask>(), st)
+                  : _buildCardList(dp, tasks.cast<DownloadTask>(), st),
             ),
           ],
         );

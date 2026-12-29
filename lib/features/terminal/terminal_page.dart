@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
+    show GlassButton, GlassButtonStyle, GlassQuality, LiquidRoundedSuperellipse;
 import 'package:provider/provider.dart';
 import '../../providers/wallpaper_provider.dart';
 import 'package:xterm2/core.dart';
@@ -203,6 +205,8 @@ class _TerminalPageState extends State<TerminalPage>
         child: SizedBox(
           height: 44,
           child: ListView(
+            // 胶囊内含玻璃：关闭列表项默认 RepaintBoundary
+            addRepaintBoundaries: false,
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 8),
             children: [
@@ -227,29 +231,45 @@ class _TerminalPageState extends State<TerminalPage>
   /// [data] 是实际写入终端的字节（含控制字符或带换行的整条命令）。
   Widget _key(String label, String data) {
     final scheme = Theme.of(context).colorScheme;
+    final fg = kZHasWallpaper ? Colors.white : scheme.onSurface;
+    Widget child = Text(
+      label,
+      style: TextStyle(
+        fontFamily: 'monospace',
+        fontSize: 12,
+        fontWeight: FontWeight.w600,
+        color: fg,
+      ),
+    );
+    if (zGlassOf(context)) {
+      child = GlassButton.custom(
+        onTap: () => _sendKey(data),
+        height: 34,
+        shape: const LiquidRoundedSuperellipse(borderRadius: 1000),
+        style: GlassButtonStyle.filled,
+        quality: GlassQuality.premium,
+        useOwnLayer: true,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: child,
+        ),
+      );
+    } else {
+      child = GestureDetector(
+        onTap: () => _sendKey(data),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+          decoration: BoxDecoration(
+            color: scheme.surfaceContainerHighest,
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: child,
+        ),
+      );
+    }
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 3),
-      child: Center(
-        child: GestureDetector(
-          onTap: () => _sendKey(data),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-            decoration: BoxDecoration(
-              color: scheme.surfaceContainerHighest,
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Text(
-              label,
-              style: TextStyle(
-                fontFamily: 'monospace',
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: scheme.onSurface,
-              ),
-            ),
-          ),
-        ),
-      ),
+      child: Center(child: child),
     );
   }
 }
@@ -269,6 +289,36 @@ class _SessionTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final fg = kZHasWallpaper ? Colors.white : scheme.onSurface;
+    final child = Center(
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 12.5,
+          fontWeight: FontWeight.w600,
+          color: selected
+              ? (kZAccent.computeLuminance() > 0.55
+                  ? Colors.black
+                  : Colors.white)
+              : fg,
+        ),
+      ),
+    );
+    if (zGlassOf(context)) {
+      return GlassButton.custom(
+        onTap: onTap,
+        height: 34,
+        shape: const LiquidRoundedSuperellipse(borderRadius: 1000),
+        style: selected ? GlassButtonStyle.prominent : GlassButtonStyle.clear,
+        tintColor: selected ? kZAccent : null,
+        quality: GlassQuality.premium,
+        useOwnLayer: true,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 13),
+          child: child,
+        ),
+      );
+    }
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
@@ -281,16 +331,7 @@ class _SessionTab extends StatelessWidget {
             color: selected ? kZAccent : scheme.outlineVariant,
           ),
         ),
-        child: Center(
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 12.5,
-              fontWeight: FontWeight.w600,
-              color: selected ? Colors.white : scheme.onSurfaceVariant,
-            ),
-          ),
-        ),
+        child: child,
       ),
     );
   }

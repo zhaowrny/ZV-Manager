@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:dartssh2/dartssh2.dart';
 import '../../providers/server_provider.dart';
 import '../utils/local_network_permission.dart';
+import 'ssh_auth.dart';
 
 /// SSH Shell（PTY）会话服务，与 SFTP 复用同一套 SSH 凭据。
 /// 支持 resize、keepalive、断线自动重连（最多 3 次）。
@@ -41,6 +42,9 @@ class SshShellService {
     }
     await disconnect();
     await LocalNetworkPermission.ensureForHost(server.host);
+    // 私钥模式先在本地解析 PEM，格式/口令错误会直接抛出可读异常，
+    // 避免拿着坏密钥去跟服务器反复握手。
+    final identities = sshIdentitiesFor(server);
     _socket = await SSHSocket.connect(
       server.host,
       server.sshPort,
@@ -49,6 +53,8 @@ class SshShellService {
     _client = SSHClient(
       _socket!,
       username: server.sshUser,
+      // 私钥模式先尝试密钥；服务器拒绝时仍允许回退密码。
+      identities: identities.isEmpty ? null : identities,
       onPasswordRequest: () => server.sshPassword,
       keepAliveInterval: const Duration(seconds: 15),
     );

@@ -107,9 +107,15 @@ class _ModListPageState extends State<ModListPage>
                 padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
                 child: Row(
                   children: [
-                    _DirSwitch(
-                      value: mod.currentDir,
-                      onChanged: (v) => mod.open(server, dir: v),
+                    // Row 给非 flex 子级的是无界宽度，而 GlassSegmentedControl 内部
+                    // 用 Expanded 等分，必须给一个明确宽度，否则会布局异常而不可见。
+                    SizedBox(
+                      width: 196,
+                      child: _DirSwitch(
+                        value: mod.currentDir,
+                        onChanged: (v) =>
+                            mod.open(server, dir: v, allowAutoSwitch: false),
+                      ),
                     ),
                     const Spacer(),
                     if (mod.files.isNotEmpty)
@@ -171,25 +177,46 @@ class _ModListPageState extends State<ModListPage>
               Expanded(
                 child: mod.files.isEmpty && !mod.loading
                     ? Center(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(Icons.extension_off_outlined,
-                                size: 40, color: st.subColor),
-                            const SizedBox(height: 12),
-                            Text(
-                              S.t('目录下没有 .jar 文件'),
-                              style:
-                                  TextStyle(fontSize: 13, color: st.subColor),
-                            ),
-                            const SizedBox(height: 16),
-                            ZButton.tonal(
-                              onPressed: mod.loading
-                                  ? null
-                                  : () => _upload(context, mod),
-                              child: T('上传 jar'),
-                            ),
-                          ],
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 32),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                mod.directoryMissing
+                                    ? Icons.folder_off_outlined
+                                    : Icons.extension_off_outlined,
+                                size: 40,
+                                color: st.subColor,
+                              ),
+                              const SizedBox(height: 12),
+                              Text(
+                                mod.directoryMissing
+                                    ? S.f('服务端不存在 {0} 文件夹', [mod.currentDir])
+                                    : S.t('目录下没有 .jar 文件'),
+                                textAlign: TextAlign.center,
+                                style:
+                                    TextStyle(fontSize: 13, color: st.subColor),
+                              ),
+                              if (mod.directoryMissing) ...[
+                                const SizedBox(height: 8),
+                                Text(
+                                  S.t('可在服务器设置中修改服务端工作目录，或切换到另一个目录'),
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                      fontSize: 11.5, color: st.subColor),
+                                ),
+                              ] else ...[
+                                const SizedBox(height: 16),
+                                ZButton.tonal(
+                                  onPressed: mod.loading
+                                      ? null
+                                      : () => _upload(context, mod),
+                                  child: T('上传 jar'),
+                                ),
+                              ],
+                            ],
+                          ),
                         ),
                       )
                     : ListView(
@@ -208,11 +235,13 @@ class _ModListPageState extends State<ModListPage>
               ),
             ],
           ),
-          floatingActionButton: ZFab(
-            icon: const Icon(Icons.upload_file),
-            label: T('上传 jar'),
-            onPressed: mod.loading ? null : () => _upload(context, mod),
-          ),
+          floatingActionButton: mod.directoryMissing || mod.error != null
+              ? null
+              : ZFab(
+                  icon: const Icon(Icons.upload_file),
+                  label: T('上传 jar'),
+                  onPressed: mod.loading ? null : () => _upload(context, mod),
+                ),
         );
       }),
     );
@@ -388,7 +417,8 @@ class _ModListPageState extends State<ModListPage>
   }
 }
 
-/// mods / plugins 目录切换：两段等宽圆角按钮，选中段用品牌色。
+/// mods / plugins 目录切换：玻璃模式用库的 GlassSegmentedControl，
+/// 非玻璃模式退回 Material SegmentedButton。
 class _DirSwitch extends StatelessWidget {
   final String value;
   final ValueChanged<String> onChanged;
@@ -397,39 +427,17 @@ class _DirSwitch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    Widget seg(String id, String label) {
-      final selected = value == id;
-      return GestureDetector(
-        onTap: () => onChanged(id),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
-          decoration: BoxDecoration(
-            color: selected ? kZAccent : Colors.transparent,
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 12.5,
-              fontWeight: FontWeight.w700,
-              color: selected ? Colors.white : scheme.onSurfaceVariant,
-            ),
-          ),
-        ),
-      );
-    }
-
-    return Container(
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(22),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [seg('mods', 'mods'), seg('plugins', 'plugins')],
+    return SizedBox(
+      width: double.infinity,
+      child: ZSegmentedControl<String>(
+        segments: const [
+          ZSegmentOption(value: 'mods', label: 'mods'),
+          ZSegmentOption(value: 'plugins', label: 'plugins'),
+        ],
+        selected: value,
+        onChanged: onChanged,
+        height: 36,
+        textStyle: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
       ),
     );
   }

@@ -1,7 +1,11 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../../core/utils/rcon_client.dart';
 import '../../core/widgets/z_widgets.dart';
+import '../../providers/rcon_provider.dart';
+import '../../providers/server_provider.dart';
 import '../../providers/wallpaper_provider.dart';
 import 'player_service.dart';
 import '../../core/l10n/strings.dart';
@@ -9,10 +13,12 @@ import '../../core/l10n/strings.dart';
 /// 玩家管理页：展示当前在线玩家的完整列表（含 UUID）。
 class PlayerListPage extends StatefulWidget {
   final RconClient rconClient;
+  final ServerConfig server;
   final bool isBedrock;
   const PlayerListPage({
     super.key,
     required this.rconClient,
+    required this.server,
     this.isBedrock = false,
   });
 
@@ -27,32 +33,56 @@ class _PlayerListPageState extends State<PlayerListPage> {
   String? _error;
   bool _selecting = false;
   final Set<String> _selected = {};
+  Timer? _pollTimer;
+  bool _inFlight = false;
 
   @override
   void initState() {
     super.initState();
     _service = PlayerService(widget.rconClient, isBedrock: widget.isBedrock);
     _load();
+    // 仅对在线服务器 5 秒静默刷新一次玩家列表；
+    // 离线时跳过，保持原有的 5 秒状态轮询速度，不额外发 RCON 命令。
+    _pollTimer = Timer.periodic(const Duration(seconds: 5), (_) {
+      if (!mounted) return;
+      if (!context.read<RconProvider>().isConnected(widget.server.id)) return;
+      _load(silent: true);
+    });
   }
 
-  Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+  @override
+  void dispose() {
+    _pollTimer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _load({bool silent = false, bool force = false}) async {
+    if (_inFlight && !force) return;
+    if (silent && _players == null) return;
+    _inFlight = true;
+    if (!silent) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    }
     try {
       final players = await _service.getOnlinePlayers();
       if (!mounted) return;
       setState(() {
         _players = players;
         _loading = false;
+        _error = null;
       });
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = '$e';
+        // 静默刷新失败时保留上次列表，不闪全屏错误
+        if (!silent || _players == null) _error = '$e';
         _loading = false;
       });
+    } finally {
+      _inFlight = false;
     }
   }
 
@@ -65,7 +95,7 @@ class _PlayerListPageState extends State<PlayerListPage> {
           content: Text(S.f('{0}：{1}',
               [actionName, stripMinecraftCodes(result ?? S.t('无响应'))])),
           duration: const Duration(seconds: 2)));
-      await _load();
+      await _load(force: true);
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(

@@ -1,4 +1,9 @@
+import 'dart:io' show File;
+
+import 'package:dartssh2/dartssh2.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
+import '../../core/services/ssh_auth.dart';
 import '../../providers/server_provider.dart';
 import '../../core/l10n/strings.dart';
 import '../../core/widgets/z_widgets.dart';
@@ -29,9 +34,14 @@ class _ServerFormDialogState extends State<ServerFormDialog> {
   // SSH 可选配置（模组管理 / 终端需要）
   bool _sshEnabled = false;
   bool _obscureSshPassword = true;
+  SshAuthMethod _sshAuth = SshAuthMethod.password;
+  bool _obscureSshPassphrase = true;
   late TextEditingController _sshPortCtrl;
   late TextEditingController _sshUserCtrl;
   late TextEditingController _sshPasswordCtrl;
+  late TextEditingController _sshPrivateKeyCtrl;
+  late TextEditingController _sshPassphraseCtrl;
+  late TextEditingController _sshServerDirCtrl;
 
   bool get isEditing => widget.existingServer != null;
 
@@ -50,6 +60,10 @@ class _ServerFormDialogState extends State<ServerFormDialog> {
     _sshPortCtrl = TextEditingController(text: s?.sshPort.toString() ?? '22');
     _sshUserCtrl = TextEditingController(text: s?.sshUser ?? '');
     _sshPasswordCtrl = TextEditingController(text: s?.sshPassword ?? '');
+    _sshAuth = s?.sshAuthMethod ?? SshAuthMethod.password;
+    _sshPrivateKeyCtrl = TextEditingController(text: s?.sshPrivateKey ?? '');
+    _sshPassphraseCtrl = TextEditingController(text: s?.sshPassphrase ?? '');
+    _sshServerDirCtrl = TextEditingController(text: s?.sshServerDir ?? '');
   }
 
   @override
@@ -62,6 +76,9 @@ class _ServerFormDialogState extends State<ServerFormDialog> {
     _sshPortCtrl.dispose();
     _sshUserCtrl.dispose();
     _sshPasswordCtrl.dispose();
+    _sshPrivateKeyCtrl.dispose();
+    _sshPassphraseCtrl.dispose();
+    _sshServerDirCtrl.dispose();
     super.dispose();
   }
 
@@ -152,6 +169,23 @@ class _ServerFormDialogState extends State<ServerFormDialog> {
     if (kind != null) _applyQuickTemplate(kind);
   }
 
+  /// 从本地文件导入私钥（支持 OpenSSH / PKCS#1 RSA / SEC1 EC 的 PEM 文本）。
+  Future<void> _importKeyFile() async {
+    try {
+      final file = await FilePicker.pickFile(type: FileType.any);
+      if (file == null || file.path == null) return;
+      final text = await File(file.path!).readAsString();
+      if (!mounted) return;
+      setState(() {
+        _sshPrivateKeyCtrl.text = text.trim();
+        _error = null;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _error = S.f('读取私钥文件失败：{0}', [e.toString()]));
+    }
+  }
+
   /// 组装并返回配置。编辑时沿用原 id，保证已有连接/缓存能对应上。
   String? _firstError() {
     String? checkRequired(String value, String field) =>
@@ -173,8 +207,28 @@ class _ServerFormDialogState extends State<ServerFormDialog> {
       if (sshPortErr != null) return sshPortErr;
       final sshUserErr = checkRequired(_sshUserCtrl.text, 'SSH 用户名');
       if (sshUserErr != null) return sshUserErr;
-      final sshPassErr = checkRequired(_sshPasswordCtrl.text, 'SSH 密码');
-      if (sshPassErr != null) return sshPassErr;
+      if (_sshAuth == SshAuthMethod.password) {
+        final sshPassErr = checkRequired(_sshPasswordCtrl.text, 'SSH 密码');
+        if (sshPassErr != null) return sshPassErr;
+      } else {
+        final keyErr = checkRequired(_sshPrivateKeyCtrl.text, 'SSH 私钥');
+        if (keyErr != null) return keyErr;
+        // 提交前先本地解析一次 PEM，把格式/类型问题挡在保存前。
+        // 加密私钥（口令正确与否要到连接时才知道）允许保存。
+        try {
+          final pairs = SSHKeyPair.fromPem(
+            _sshPrivateKeyCtrl.text.trim(),
+            _sshPassphraseCtrl.text.isEmpty ? null : _sshPassphraseCtrl.text,
+          );
+          if (pairs.isEmpty) return SshAuthMessages.keyEmpty;
+        } on SSHKeyDecryptError {
+          // 加密私钥：口令对不对只有连接时才能验证，先放行
+        } on SSHKeyDecodeError catch (e) {
+          return '${SshAuthMessages.keyDecodeFailed}（${e.message}）';
+        } on UnsupportedError catch (e) {
+          return '${SshAuthMessages.keyUnsupported}（${e.message ?? ''}）';
+        }
+      }
     }
     return null;
   }
@@ -204,6 +258,10 @@ class _ServerFormDialogState extends State<ServerFormDialog> {
       sshPort: int.tryParse(_sshPortCtrl.text.trim()) ?? 22,
       sshUser: _sshUserCtrl.text.trim(),
       sshPassword: _sshPasswordCtrl.text,
+      sshAuthMethod: _sshAuth,
+      sshPrivateKey: _sshPrivateKeyCtrl.text.trim(),
+      sshPassphrase: _sshPassphraseCtrl.text,
+      sshServerDir: _sshServerDirCtrl.text.trim(),
       // 编辑时保留演示标记，否则保存后演示服务器会退化成真实连接
       isDemo: widget.existingServer?.isDemo ?? false,
     );
@@ -343,18 +401,85 @@ class _ServerFormDialogState extends State<ServerFormDialog> {
               ),
               const SizedBox(height: 12),
               ZTextField(
-                controller: _sshPasswordCtrl,
-                obscureText: _obscureSshPassword,
-                placeholder: S.t('SSH 密码'),
+                controller: _sshServerDirCtrl,
+                placeholder: S.t('服务端工作目录（可选，留空自动查找 server.properties）'),
                 onChanged: _clearError,
-                suffixIcon: Icon(_obscureSshPassword
-                    ? Icons.visibility_off_outlined
-                    : Icons.visibility_outlined),
-                onSuffixTap: () =>
-                    setState(() => _obscureSshPassword = !_obscureSshPassword),
-                textInputAction: TextInputAction.done,
-                onSubmitted: (_) => _submit(),
+                textInputAction: TextInputAction.next,
               ),
+              const SizedBox(height: 12),
+              ZSegmentedControl<SshAuthMethod>(
+                segments: [
+                  ZSegmentOption(
+                    value: SshAuthMethod.password,
+                    label: S.t('密码登录'),
+                    icon: const Icon(Icons.password_outlined, size: 18),
+                  ),
+                  ZSegmentOption(
+                    value: SshAuthMethod.privateKey,
+                    label: S.t('私钥登录'),
+                    icon: const Icon(Icons.key_outlined, size: 18),
+                  ),
+                ],
+                selected: _sshAuth,
+                onChanged: (v) => setState(() {
+                  _sshAuth = v;
+                  _error = null;
+                }),
+                height: 44,
+              ),
+              const SizedBox(height: 12),
+              if (_sshAuth == SshAuthMethod.password)
+                ZTextField(
+                  controller: _sshPasswordCtrl,
+                  obscureText: _obscureSshPassword,
+                  placeholder: S.t('SSH 密码'),
+                  onChanged: _clearError,
+                  suffixIcon: Icon(_obscureSshPassword
+                      ? Icons.visibility_off_outlined
+                      : Icons.visibility_outlined),
+                  onSuffixTap: () => setState(
+                      () => _obscureSshPassword = !_obscureSshPassword),
+                  textInputAction: TextInputAction.done,
+                  onSubmitted: (_) => _submit(),
+                )
+              else ...[
+                ZTextField(
+                  controller: _sshPrivateKeyCtrl,
+                  minLines: 3,
+                  maxLines: 6,
+                  keyboardType: TextInputType.multiline,
+                  placeholder: S.t(
+                      '私钥内容（OpenSSH / RSA / EC 的 PEM 全文，例如 ~/.ssh/id_ed25519）'),
+                  onChanged: _clearError,
+                  textStyle:
+                      const TextStyle(fontFamily: 'monospace', fontSize: 12),
+                ),
+                const SizedBox(height: 8),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: ZButton.outlineIcon(
+                    onPressed: _importKeyFile,
+                    icon: const Icon(Icons.file_open_outlined, size: 18),
+                    label: Text(S.t('从文件导入私钥')),
+                    height: 38,
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                ZTextField(
+                  controller: _sshPassphraseCtrl,
+                  obscureText: _obscureSshPassphrase,
+                  placeholder: S.t('私钥口令（passphrase，未加密可留空）'),
+                  onChanged: _clearError,
+                  suffixIcon: Icon(_obscureSshPassphrase
+                      ? Icons.visibility_off_outlined
+                      : Icons.visibility_outlined),
+                  onSuffixTap: () => setState(
+                      () => _obscureSshPassphrase = !_obscureSshPassphrase),
+                  textInputAction: TextInputAction.done,
+                  onSubmitted: (_) => _submit(),
+                ),
+              ],
             ],
             if (_error != null) ...[
               const SizedBox(height: 12),

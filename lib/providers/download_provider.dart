@@ -1,8 +1,11 @@
 import 'dart:io';
+import 'package:flutter/services.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:path_provider/path_provider.dart';
 import '../core/services/download_manager.dart';
+import '../core/services/sftp_service.dart';
+import '../core/services/ssh_exec_service.dart';
 import '../core/services/live_activity_service.dart';
 import '../core/services/modrinth_api.dart';
 import '../core/services/mirror_service.dart';
@@ -89,16 +92,37 @@ class DownloadProvider extends ChangeNotifier {
     String? remoteDir;
     final target = uploadTarget;
     if (target != null && target.hasSsh) {
-      final home =
-          target.sshUser == 'root' ? '/root' : '/home/${target.sshUser}';
-      remoteDir = '$home/${projectType == 'plugin' ? 'plugins' : 'mods'}';
+      final root = await SshExecService.resolveServerDir(target);
+      remoteDir = '$root/${projectType == 'plugin' ? 'plugins' : 'mods'}';
     }
     return manager.enqueue(
       url: mirror.rewrite(url),
       fileName: fileName,
       saveDir: saveDir,
       sftpRemoteDir: remoteDir,
+      projectType: projectType,
     );
+  }
+
+  /// 把系统分享面板调起来，让用户把私有目录里的文件导出到「文件」等位置。
+  Future<void> shareFile(String path) async {
+    try {
+      await const MethodChannel('mc_server_manager/update')
+          .invokeMethod('shareFile', {'path': path});
+    } catch (_) {}
+  }
+
+  /// 手动把某个已下载的文件上传到指定服务器的 mods / plugins 目录。
+  Future<void> uploadNow(DownloadTask task, ServerConfig server) async {
+    final root = await SshExecService.resolveServerDir(server);
+    final dir = '$root/${task.projectType == 'plugin' ? 'plugins' : 'mods'}';
+    final sftp = SftpService();
+    try {
+      await sftp.connect(server);
+      await sftp.upload(task.savePath, '$dir/${task.fileName}');
+    } finally {
+      await sftp.disconnect();
+    }
   }
 
   Future<void> _autoUpload(DownloadTask task) async {
@@ -112,6 +136,9 @@ class DownloadProvider extends ChangeNotifier {
           sshPort: target.sshPort,
           sshUser: target.sshUser,
           sshPassword: target.sshPassword,
+          sshAuthMethod: target.sshAuthMethod,
+          sshPrivateKey: target.sshPrivateKey,
+          sshPassphrase: target.sshPassphrase,
         ),
       );
     } catch (_) {

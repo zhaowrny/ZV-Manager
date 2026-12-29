@@ -6,6 +6,7 @@ import '../../providers/server_provider.dart';
 import '../../core/l10n/strings.dart';
 import 'demo_server.dart';
 import '../utils/local_network_permission.dart';
+import 'ssh_auth.dart';
 
 /// 基于 dartssh2 的 SFTP 文件服务。
 /// 一次连接同时支持列目录 / 上传 / 下载 / 删除 / 重命名，
@@ -40,6 +41,8 @@ class SftpService {
     if (isConnected && _bound?.id == server.id) return;
     await disconnect();
     await LocalNetworkPermission.ensureForHost(server.host);
+    // 私钥模式先在本地解析 PEM，格式/口令错误会直接抛出可读异常。
+    final identities = sshIdentitiesFor(server);
     final socket = await SSHSocket.connect(
       server.host,
       server.sshPort,
@@ -48,7 +51,8 @@ class SftpService {
     _client = SSHClient(
       socket,
       username: server.sshUser,
-      // 目前仅支持密码认证；密钥认证需在设置里扩展
+      // 私钥模式先尝试密钥；服务器拒绝时仍允许回退密码。
+      identities: identities.isEmpty ? null : identities,
       onPasswordRequest: () => server.sshPassword,
     );
     _sftp = await _client!.sftp();

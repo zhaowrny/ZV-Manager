@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'ssh_exec_service.dart';
 import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
@@ -52,9 +53,9 @@ class DependencyIndexService {
     try {
       await sftp.connect(server);
       final database = await db;
+      final root = await SshExecService.resolveServerDir(server);
       for (final dir in ['mods', 'plugins']) {
-        final remotePath =
-            '/${server.sshUser.contains('root') ? 'root' : 'home/${server.sshUser}'}/$dir';
+        final remotePath = '$root/$dir';
         List<SftpName> items;
         try {
           items = await sftp.listDir(remotePath);

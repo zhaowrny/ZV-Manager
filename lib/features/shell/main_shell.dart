@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../providers/server_provider.dart';
 import 'package:provider/provider.dart';
 import '../../providers/wallpaper_provider.dart';
 import '../../core/utils/rcon_client.dart';
@@ -270,8 +271,10 @@ class _ConsoleTabState extends State<_ConsoleTab> {
   @override
   Widget build(BuildContext context) {
     final holder = context.watch<SelectedServerHolder>();
+    final servers = context.watch<ServerProvider>().servers;
     final rcon = context.read<RconProvider>();
-    final server = holder.server;
+    // 冷启动恢复是异步的，列表非空时兜底第一台，避免一帧「请先选择」
+    final server = holder.server ?? (servers.isNotEmpty ? servers.first : null);
 
     Widget consoleTab;
     if (server == null) {
@@ -359,8 +362,9 @@ class _PlayerTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final holder = context.watch<SelectedServerHolder>();
+    final servers = context.watch<ServerProvider>().servers;
     final rcon = context.read<RconProvider>();
-    final server = holder.server;
+    final server = holder.server ?? (servers.isNotEmpty ? servers.first : null);
     if (server == null) {
       return _TabScaffold(title: S.t('玩家'), child: const _NeedServerHint());
     }
@@ -383,7 +387,9 @@ class _PlayerTab extends StatelessWidget {
           );
         }
         return PlayerListPage(
-            rconClient: snap.data!, isBedrock: server.isBedrock); // 自带 AppBar
+            rconClient: snap.data!,
+            server: server,
+            isBedrock: server.isBedrock); // 自带 AppBar
       },
     );
   }

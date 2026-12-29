@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../core/services/ssh_exec_service.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../../providers/wallpaper_provider.dart';
@@ -15,7 +16,7 @@ import '../../core/utils/responsive.dart';
 import '../../core/widgets/z_widgets.dart';
 
 /// 服务器 Dashboard：卡片式布局展示选中服务器的
-/// 在线状态 / 延迟 / 在线人数 / TPS / 磁盘（后续 Shell 采集）+ 快捷入口（M4）。
+/// 在线状态 / 延迟 / 在线人数 / TPS / 磁盘（SSH 采集）+ 快捷入口（M4）。
 class DashboardPage extends StatefulWidget {
   const DashboardPage({super.key});
 
@@ -30,10 +31,20 @@ class _DashboardPageState extends State<DashboardPage> {
   Timer? _pollTimer;
   bool _refreshing = false;
 
+  /// 磁盘使用率（按服务器 id 缓存，60 秒节流，避免每 5 秒都建立 SSH 连接）。
+  final Map<String, DiskUsage> _disk = {};
+  final Map<String, String> _diskError = {};
+  final Map<String, DateTime> _diskFetchedAt = {};
+  bool _diskLoading = false;
+  String? _diskLoadingId;
+
   @override
   void initState() {
     super.initState();
     _refreshAll();
+    final holder = context.read<SelectedServerHolder>();
+    holder.addListener(_onSelectedServerChanged);
+    _refreshDisk(_currentSelectedServer());
     // 每 5 秒轮询一次，用于断线提醒
     _pollTimer = Timer.periodic(
         const Duration(seconds: 5), (_) => _refreshAll(alertOnDrop: true));
@@ -41,8 +52,111 @@ class _DashboardPageState extends State<DashboardPage> {
 
   @override
   void dispose() {
+    context
+        .read<SelectedServerHolder>()
+        .removeListener(_onSelectedServerChanged);
     _pollTimer?.cancel();
     super.dispose();
+  }
+
+  ServerConfig? _currentSelectedServer() {
+    final servers = context.read<ServerProvider>().servers;
+    final holder = context.read<SelectedServerHolder>();
+    return holder.server ?? (servers.isNotEmpty ? servers.first : null);
+  }
+
+  void _onSelectedServerChanged() {
+    if (!mounted) return;
+    _refreshDisk(_currentSelectedServer(), force: true);
+  }
+
+  /// 通过 SSH 取一次磁盘使用率，仅对当前选中且配置了 SSH 的服务器执行。
+  Future<void> _refreshDisk(ServerConfig? server, {bool force = false}) async {
+    if (!mounted || server == null) return;
+    final hasCred = server.hasSsh &&
+        (server.sshAuthMethod == SshAuthMethod.password ||
+            server.sshPrivateKey.trim().isNotEmpty);
+    if (!hasCred) return;
+    if (_diskLoading && _diskLoadingId == server.id) return;
+    final last = _diskFetchedAt[server.id];
+    if (!force &&
+        last != null &&
+        DateTime.now().difference(last) < const Duration(seconds: 60) &&
+        (_disk.containsKey(server.id) || _diskError.containsKey(server.id))) {
+      return;
+    }
+
+    setState(() {
+      _diskLoading = true;
+      _diskLoadingId = server.id;
+    });
+    try {
+      final usage = await SshExecService.diskUsage(server);
+      if (!mounted) return;
+      setState(() {
+        _disk[server.id] = usage ??
+            const DiskUsage(
+              filesystem: '',
+              totalKb: 0,
+              usedKb: 0,
+              availableKb: 0,
+              percent: 0,
+              mount: '',
+            );
+        _diskError.remove(server.id);
+        _diskFetchedAt[server.id] = DateTime.now();
+        _diskLoading = false;
+        _diskLoadingId = null;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _disk.remove(server.id);
+        _diskError[server.id] = e.toString();
+        _diskFetchedAt[server.id] = DateTime.now();
+        _diskLoading = false;
+        _diskLoadingId = null;
+      });
+    }
+  }
+
+  void _showDiskDetails(DiskUsage d) {
+    showDialog<void>(
+      context: context,
+      builder: (_) => ZDialog(
+        title: T('磁盘使用情况'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (d.serverDir.isNotEmpty) ...[
+              Text('服务端目录：${d.serverDir}'),
+              const SizedBox(height: 6),
+            ],
+            if (d.filesystem.isNotEmpty) ...[
+              Text('文件系统：${d.filesystem}'),
+              const SizedBox(height: 6),
+              Text('挂载点：${d.mount}'),
+              const SizedBox(height: 6),
+            ],
+            Text('使用率：${d.percent}%'),
+            const SizedBox(height: 6),
+            Text('已用：${d.usedText} / ${d.totalText}'),
+            const SizedBox(height: 6),
+            Text('可用：${d.availableText}'),
+          ],
+        ),
+        actions: [
+          ZButton.outline(
+            height: kZDialogActionHeight,
+            minWidth: kZDialogActionMinWidth,
+            padding: kZDialogActionPadding,
+            onPressed: () => Navigator.pop(context),
+            child: T('关闭'),
+          ),
+        ],
+      ),
+    );
   }
 
   /// 刷新所有服务器的在线状态。
@@ -50,7 +164,10 @@ class _DashboardPageState extends State<DashboardPage> {
   /// 串行逐个查询（而非并发），避免同时向多台服务器发起 RCON 握手；
   /// [alertOnDrop] 为 true 时（即定时轮询），会对比上一轮状态，
   /// 发现"由在线转为离线"就弹提醒——这是最核心的告警能力。
-  Future<void> _refreshAll({bool alertOnDrop = false}) async {
+  Future<void> _refreshAll({
+    bool alertOnDrop = false,
+    bool refreshDisk = false,
+  }) async {
     if (_refreshing) return;
     _refreshing = true;
     final rcon = context.read<RconProvider>();
@@ -91,6 +208,8 @@ class _DashboardPageState extends State<DashboardPage> {
     } finally {
       _refreshing = false;
     }
+    // 磁盘使用率走 SSH，节流刷新，不跟着 5 秒 RCON 轮询
+    _refreshDisk(_currentSelectedServer(), force: refreshDisk);
   }
 
   /// 添加服务器：弹出服务器表单，保存后自动选中。
@@ -104,8 +223,9 @@ class _DashboardPageState extends State<DashboardPage> {
     );
     if (server == null || !mounted) return;
     await serverProvider.addServer(server);
+    SshExecService.clearServerDirCache(server.id);
     holder.select(server);
-    _refreshAll();
+    _refreshAll(refreshDisk: true);
   }
 
   /// 服务器卡片菜单：编辑 / 删除。
@@ -121,9 +241,10 @@ class _DashboardPageState extends State<DashboardPage> {
       );
       if (updated == null || !mounted) return;
       await serverProvider.updateServer(updated);
+      SshExecService.clearServerDirCache(updated.id);
       // 若编辑的是当前选中服务器，刷新选中引用
       if (holder.server?.id == updated.id) holder.select(updated);
-      _refreshAll();
+      _refreshAll(refreshDisk: true);
       return;
     }
     if (action == 'delete') {
@@ -153,8 +274,12 @@ class _DashboardPageState extends State<DashboardPage> {
       );
       if (confirmed != true || !mounted) return;
       await serverProvider.removeServer(s.id);
+      SshExecService.clearServerDirCache(s.id);
       rconProvider.disposeServer(s.id);
-      if (holder.server?.id == s.id) holder.select(null);
+      if (holder.server?.id == s.id) {
+        final remaining = serverProvider.servers;
+        holder.select(remaining.isNotEmpty ? remaining.first : null);
+      }
       setState(() => _status.remove(s.id));
     }
   }
@@ -203,6 +328,22 @@ class _DashboardPageState extends State<DashboardPage> {
             ? kZAccent
             : const Color(0xFFEF5350);
     final st = ZStyle.of(context, hasWallpaper: hasWallpaper);
+    final disk = selected != null ? _disk[selected.id] : null;
+    final diskHasCred = selected != null &&
+        selected.hasSsh &&
+        (selected.sshAuthMethod == SshAuthMethod.password ||
+            selected.sshPrivateKey.trim().isNotEmpty);
+    final diskLoading =
+        diskHasCred && _diskLoading && _diskLoadingId == selected.id;
+    final diskSub = !diskHasCred
+        ? S.t('需 SSH 终端')
+        : diskLoading
+            ? S.t('检测中')
+            : disk != null
+                ? '${disk.percent}%'
+                : _diskError.containsKey(selected.id)
+                    ? S.t('获取失败')
+                    : '—';
 
     return Scaffold(
       backgroundColor: hasWallpaper ? Colors.transparent : null,
@@ -213,7 +354,7 @@ class _DashboardPageState extends State<DashboardPage> {
           ZIconButton(
             icon: const Icon(Icons.refresh),
             tooltip: S.t('刷新状态'),
-            onPressed: _refreshAll,
+            onPressed: () => _refreshAll(refreshDisk: true),
           ),
           ZIconButton(
             icon: const Icon(Icons.add),
@@ -233,7 +374,7 @@ class _DashboardPageState extends State<DashboardPage> {
           ? _EmptyDashboard(onAdd: _addServer, style: st)
           : Responsive.centerContent(
               RefreshIndicator(
-                onRefresh: _refreshAll,
+                onRefresh: () => _refreshAll(refreshDisk: true),
                 child: ListView(
                   // 面板内含玻璃：关闭列表项默认 RepaintBoundary，避免滚动收尾时 backdrop 失效
                   addRepaintBoundaries: false,
@@ -300,7 +441,10 @@ class _DashboardPageState extends State<DashboardPage> {
                           icon: Icons.storage_rounded,
                           color: const Color(0xFFAB47BC),
                           label: S.t('磁盘'),
-                          sub: S.t('需 SSH 终端'),
+                          sub: diskSub,
+                          onTap: disk != null && disk.filesystem.isNotEmpty
+                              ? () => _showDiskDetails(disk)
+                              : null,
                         ),
                       ],
                     ),
@@ -452,54 +596,58 @@ class _DashboardPageState extends State<DashboardPage> {
     required Color color,
     required String label,
     required String sub,
+    VoidCallback? onTap,
   }) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-      decoration: BoxDecoration(
-        color: style.panelColor,
-        borderRadius: BorderRadius.circular(kZRadius),
-        border: Border.all(color: style.borderColor, width: 1),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(6),
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(9),
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+        decoration: BoxDecoration(
+          color: style.panelColor,
+          borderRadius: BorderRadius.circular(kZRadius),
+          border: Border.all(color: style.borderColor, width: 1),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(6),
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(9),
+                  ),
+                  child: Icon(icon, color: color, size: 15),
                 ),
-                child: Icon(icon, color: color, size: 15),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 11.5, color: style.subColor),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 11.5, color: style.subColor),
+                  ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              sub,
-              maxLines: 1,
-              style: TextStyle(
-                fontSize: 21,
-                fontWeight: FontWeight.w700,
-                letterSpacing: -0.3,
-                color: style.titleColor,
+              ],
+            ),
+            const SizedBox(height: 8),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                sub,
+                maxLines: 1,
+                style: TextStyle(
+                  fontSize: 21,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.3,
+                  color: style.titleColor,
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

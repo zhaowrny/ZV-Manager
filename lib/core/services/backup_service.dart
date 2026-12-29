@@ -12,7 +12,7 @@ import '../../providers/server_provider.dart';
 /// 配置备份服务。
 ///
 /// 备份内容：
-/// - 服务器配置（含 RCON/SSH 凭据，明文写入备份文件）
+/// - 服务器配置（RCON/SSH 密码明文写入；**SSH 私钥与口令被排除**，恢复后需重新填写）
 /// - SharedPreferences 中的全部偏好设置（主题/语言/玻璃/光晕/监控/镜像等）
 /// - AI 模型选择（不备份 API Key，避免密钥泄露）
 ///
@@ -78,6 +78,21 @@ class BackupService {
     return dir;
   }
 
+  /// 备份前脱敏服务器配置：移除 SSH 私钥与口令。
+  ///
+  /// 私钥属于高敏感凭据，且备份文件本身不加密（用户可能导出分享），
+  /// 因此与「API Key 绝不入备份」同等对待。`sshAuthMethod` 保留，
+  /// 恢复后仍显示为私钥登录模式，用户重新粘贴/导入私钥即可。
+  static List<Map<String, dynamic>> sanitizeServersForBackup(
+      List<Map<String, dynamic>> servers) {
+    return [
+      for (final raw in servers)
+        (Map<String, dynamic>.from(raw)
+          ..remove('sshPrivateKey')
+          ..remove('sshPassphrase')),
+    ];
+  }
+
   /// 生成一次备份，返回备份文件路径。
   static Future<String> createBackup({
     required List<Map<String, dynamic>> servers,
@@ -106,7 +121,7 @@ class BackupService {
       'version': _version,
       'createdAt': DateTime.now().toIso8601String(),
       'appVersion': appVersion ?? await currentVersion(),
-      'servers': servers,
+      'servers': sanitizeServersForBackup(servers),
       'prefs': prefData,
       'secure': {'aiModel': aiModel},
     };

@@ -23,6 +23,9 @@ class DownloadTask {
 
   /// 完成后自动上传到服务器的目录（需 SSH；为空则不上传）
   final String? sftpRemoteDir;
+
+  /// 下载类型：mod | plugin，决定上传到服务器的 mods / plugins 目录。
+  final String? projectType;
   int totalBytes;
   int receivedBytes = 0;
 
@@ -37,6 +40,7 @@ class DownloadTask {
     required this.fileName,
     required this.savePath,
     this.sftpRemoteDir,
+    this.projectType,
     this.totalBytes = 0,
   });
 
@@ -78,6 +82,7 @@ class DownloadManager extends ChangeNotifier {
     required String fileName,
     required String saveDir,
     String? sftpRemoteDir,
+    String? projectType,
     Map<String, String>? headers,
   }) {
     final task = DownloadTask(
@@ -86,6 +91,7 @@ class DownloadManager extends ChangeNotifier {
       fileName: fileName,
       savePath: '$saveDir/$fileName',
       sftpRemoteDir: sftpRemoteDir,
+      projectType: projectType,
     );
     _tasks.add(task);
     notifyListeners();
@@ -273,11 +279,17 @@ class ServerLike {
   final int sshPort;
   final String sshUser;
   final String sshPassword;
+  final SshAuthMethod sshAuthMethod;
+  final String sshPrivateKey;
+  final String sshPassphrase;
   ServerLike({
     required this.host,
     required this.sshPort,
     required this.sshUser,
     required this.sshPassword,
+    this.sshAuthMethod = SshAuthMethod.password,
+    this.sshPrivateKey = '',
+    this.sshPassphrase = '',
   });
   ServerConfig toConfig() => ServerConfig(
         id: 'upload',
@@ -289,5 +301,8 @@ class ServerLike {
         sshPort: sshPort,
         sshUser: sshUser,
         sshPassword: sshPassword,
+        sshAuthMethod: sshAuthMethod,
+        sshPrivateKey: sshPrivateKey,
+        sshPassphrase: sshPassphrase,
       );
 }

@@ -66,7 +66,9 @@ class _BackupPageState extends State<BackupPage> {
         title: const Text('恢复备份'),
         content: Text(
           '将用该备份覆盖当前的 ${info.serverCount} 台服务器配置和全部设置。\n'
-          '当前配置会丢失（可先做一次备份）。确定恢复吗？',
+          '当前配置会丢失（可先做一次备份）。\n'
+          '注意：备份不包含 SSH 私钥与口令，使用私钥登录的服务器'
+          '恢复后需要重新填写。确定恢复吗？',
         ),
         actions: [
           ZButton.outline(

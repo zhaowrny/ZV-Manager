@@ -2,4 +2,6 @@
 <paths>
     <!-- APK 下载缓存目录：context.getCacheDir()/apk/latest.apk -->
     <cache-path name="apk_cache" path="apk/" />
+    <!-- 应用私有下载目录：分享/导出模组 jar -->
+    <files-path name="downloads" path="downloads/" />
 </paths>

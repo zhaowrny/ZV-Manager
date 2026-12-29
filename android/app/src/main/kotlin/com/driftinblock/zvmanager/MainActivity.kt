@@ -115,6 +115,31 @@ class MainActivity : FlutterActivity() {
                 }
                 // 拉起系统桌面（启动器）：市面大众安卓手机都注册了 HOME category。
                 // 用 ACTION_MAIN + CATEGORY_HOME 回桌面，不依赖具体厂商启动器包名。
+                // 把已下载的文件通过系统分享面板导出（用户可选保存到「文件」/网盘等）
+                "shareFile" -> {
+                    val path = call.argument<String>("path")
+                    val file = if (path.isNullOrBlank()) null else File(path)
+                    if (file == null || !file.exists()) {
+                        result.error("FILE_NOT_FOUND", "文件不存在", null)
+                    } else {
+                        try {
+                            val uri = FileProvider.getUriForFile(
+                                this,
+                                "$packageName.fileprovider",
+                                file,
+                            )
+                            val intent = Intent(Intent.ACTION_SEND).apply {
+                                type = "*/*"
+                                putExtra(Intent.EXTRA_STREAM, uri)
+                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            }
+                            startActivity(Intent.createChooser(intent, "分享文件"))
+                            result.success(true)
+                        } catch (e: ActivityNotFoundException) {
+                            result.error("NO_SHARE_TARGET", "未找到可用的分享应用", e.message)
+                        }
+                    }
+                }
                 "launchHome" -> {
                     try {
                         val intent = Intent(Intent.ACTION_MAIN).apply {
