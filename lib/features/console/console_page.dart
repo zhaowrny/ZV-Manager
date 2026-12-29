@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import '../../core/utils/bedrock_commands.dart';
 import '../../core/utils/command_preset_service.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
+    show GlassButton, GlassButtonStyle, GlassQuality, LiquidRoundedSuperellipse;
 import '../../core/utils/rcon_client.dart';
 import '../../core/l10n/strings.dart';
 import '../../core/widgets/z_widgets.dart';
@@ -394,12 +396,44 @@ class _PresetBar extends StatelessWidget {
         children: [
           Expanded(
             child: ListView.separated(
+              // 胶囊内含玻璃：关闭列表项默认 RepaintBoundary，避免滚动收尾时 backdrop 失效
+              addRepaintBoundaries: false,
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 12),
               itemCount: presets.length,
               separatorBuilder: (_, __) => const SizedBox(width: 8),
               itemBuilder: (context, i) {
                 final preset = presets[i];
+                // 玻璃模式：库的 GlassButton 玻璃胶囊；关闭玻璃时保持原样式。
+                if (zGlassOf(context)) {
+                  final fg = kZHasWallpaper
+                      ? Colors.white
+                      : theme.colorScheme.onSurface;
+                  return Center(
+                    child: GlassButton.custom(
+                      onTap: () => onSend(preset.command),
+                      height: 34,
+                      shape:
+                          const LiquidRoundedSuperellipse(borderRadius: 1000),
+                      style: GlassButtonStyle.filled,
+                      quality: GlassQuality.premium,
+                      useOwnLayer: true,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 13),
+                        child: Text(
+                          preset.label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                            color: fg,
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                }
                 return Center(
                   child: GestureDetector(
                     onTap: () => onSend(preset.command),
